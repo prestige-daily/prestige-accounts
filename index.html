@@ -309,46 +309,74 @@ function branchChips(extra) {
 
 /* ---------- login ---------- */
 function viewLogin() {
-  return '<div class="login"><div class="card">' +
-    '<h1>برستيج — الحسابات</h1>' +
-    '<div class="sub">باسورد الإدارة</div>' +
-    '<div class="field"><input class="inp" id="pw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••"></div>' +
+  var step = S.loginStep || 1;
+  var head = '<div class="login"><div class="card"><h1>برستيج — الحسابات</h1>';
+  if (step === 1) {
+    return head + '<div class="sub">باسورد الفرع</div>' +
+      '<div class="field"><input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="••••••"></div>' +
+      '<button class="primary" id="go">دخول</button>' +
+      '<div class="err" id="err">' + esc(S.err) + '</div>' +
+      '<p class="tiny">نفس دخول برنامج الموظفين: باسورد الفرع الأول، وبعدين اليوزر والرقم السري.</p>' +
+    '</div></div>';
+  }
+  return head + '<div class="sub">باسورد فرع ' + esc(S.loginBranch || '') + ' ✓</div>' +
+    '<div class="field"><input class="inp" id="uname" autocomplete="username" placeholder="اليوزر نيم"></div>' +
+    '<div class="field"><input class="inp" id="upin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="الرقم السري"></div>' +
     '<button class="primary" id="go">دخول</button>' +
     '<div class="err" id="err">' + esc(S.err) + '</div>' +
-    '<p class="tiny">الشاشة دي لصاحب العمل بس. بيانات الفروع والإيراد والمصروفات مش بتظهر لحد تاني.</p>' +
+    '<p class="tiny">الحسابات للإدارة بس: يوزر <b>admin</b> وباسورد الإدارة — نفس برنامج الموظفين.</p>' +
   '</div></div>';
 }
 
 function bindLogin() {
-  var pw = document.getElementById('pw');
   var go = document.getElementById('go');
+  if (!go) return;
+  var step = S.loginStep || 1;
+  function err(txt) { var e = document.getElementById('err'); if (e) e.textContent = txt; S.err = txt; }
   function submit() {
-    var v = pw.value; if (!v) return;
-    go.disabled = true; S.err = '';
-    call('adminLogin', { pass: v, adm: '' }, function (r) {
+    go.disabled = true;
+    if (step === 1) {
+      var pw = document.getElementById('pw'), v = pw ? pw.value : '';
+      if (!v) { go.disabled = false; return; }
+      call('login', { pass: v, adm: '' }, function (r) {
+        go.disabled = false;
+        if (r && r.ok) {
+          S.tok = r.token; S.loginBranch = r.branch || ''; S.branch = r.branch || '';
+          S.loginStep = 2; S.err = ''; render(); return;
+        }
+        var e = r && r.error;
+        err(e === 'locked' ? 'محاولات كتير غلط. استنى شوية وجرب تاني.'
+          : e === 'nopass' ? 'مفيش باسورد فرع متسجل في برنامج الموظفين.'
+          : e === 'net' ? 'مش قادر أوصل للسيرفر. اتأكد من النت.'
+          : 'الباسورد غلط');
+        if (pw) pw.value = '';
+      });
+      return;
+    }
+    var u = document.getElementById('uname'), pn = document.getElementById('upin');
+    var un = u ? u.value.trim() : '', pin = pn ? pn.value : '';
+    if (!un || !pin) { go.disabled = false; return; }
+    call('empLogin', { token: S.tok, username: un, pin: pin, adm: '' }, function (r) {
       go.disabled = false;
-      if (r && r.ok) {
-        S.adm = r.token;
-        try { localStorage.setItem(KEY, r.token); } catch (e) {}
-        S.branch = ''; S.screen = 'today'; render();
-        return;
+      if (r && r.ok && r.admin && r.adm) {
+        S.adm = r.adm;
+        try { localStorage.setItem(KEY, r.adm); } catch (e) {}
+        S.loginStep = 0; S.screen = 'today'; S.err = ''; render(); return;
       }
-      var e = r && r.error;
-      S.err = e === 'locked' ? 'محاولات كتير غلط. استنى شوية وجرب تاني.'
-        : e === 'nopass' ? 'مفيش باسورد إدارة متسجل في برنامج الموظفين.'
-        : e === 'net' ? 'مش قادر أوصل للسيرفر. اتأكد من النت.'
-        : 'الباسورد غلط';
-      document.getElementById('err').textContent = S.err;
-      go.disabled = false;
-      pw.value = '';
+      if (r && r.ok && !r.admin) { err('الحسابات للإدارة بس — ادخل بيوزر admin وباسورد الإدارة.'); return; }
+      var e2 = r && r.error;
+      err(e2 === 'pin' ? 'الرقم السري غلط' : e2 === 'nouser' ? 'اليوزر مش موجود'
+        : e2 === 'locked' ? 'محاولات كتير غلط. استنى شوية.' : 'مش قادر أدخل. جرب تاني');
+      if (pn) pn.value = '';
     });
   }
   go.onclick = submit;
-  pw.onkeydown = function (e) { if (e.key === 'Enter') submit(); };
-  pw.focus();
+  ['pw', 'uname', 'upin'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.onkeydown = function (ev) { if (ev.key === 'Enter') submit(); };
+  });
 }
 
-/* ---------- today ---------- */
 function viewToday() {
   var d = S.day;
   var body = '<div class="chips">' +
@@ -2317,11 +2345,77 @@ function loadReport() {
   });
 }
 
+/* ---------- سحب التشغيل + إلغاء يوم ---------- */
+function loadSettings() {
+  call('acctSettings', {}, function (r) {
+    S.settings = (r && r.ok) ? r.branches : [];
+    if (S.screen === 'settings') render();
+  });
+}
+function acctPullToggle(branch, on) {
+  call('acctSettingSave', { branch: branch, pull: !!on }, function (r) {
+    if (r && r.ok) { toast(on ? 'السحب اتشغّل ✓' : 'السحب اتوقف ✓'); loadSettings(); return; }
+    toast('مش اتعمل. جرب تاني');
+  });
+}
+function acctCancelPreview() {
+  var el = document.getElementById('cdDate');
+  var date = el ? el.value : S.date;
+  call('acctDayPreview', { date: date, branch: S.branch }, function (r) {
+    if (r && r.ok) { S.cancelPrev = r; render(); return; }
+    toast('مش قادر أجيب اليوم');
+  });
+}
+function acctCancelReset() { S.cancelPrev = null; render(); }
+function acctCancelDo() {
+  var pv = S.cancelPrev;
+  if (!pv) return;
+  call('acctDayCancel', { date: pv.date, branch: pv.branch, confirm: 1 }, function (r) {
+    S.cancelPrev = null;
+    if (r && r.ok) { toast('اليوم رجع أصفار ✓'); loadSettings(); if (S.screen === 'today') loadDay(); render(); return; }
+    toast('مش اتمسح. جرب تاني');
+  });
+}
+function acctPullDay(date) {
+  call('acctDayPull', { date: date, branch: S.branch }, function (r) {
+    toast(r && r.ok ? 'اتسحب تاني ✓' : 'مش قادر أسحب اليوم');
+    S.cancelPrev = null; loadSettings();
+  });
+}
+
 /* ---------- settings ---------- */
 function viewSettings() {
   var cats = S.cats || [];
   var o = S.opening;
-  var h = '<div class="sec"><h2>الأرصدة الافتتاحية</h2><div class="card">';
+  var st = S.settings || [];
+  var pv = S.cancelPrev;
+  var h = '<div class="sec"><h2>سحب بيانات برنامج التشغيل</h2><div class="card">' +
+    (st.length ? st.map(function (x) {
+      return '<div class="row"><div><div class="nm">' + esc(x.branch) + '</div><div class="sub">' +
+        (x.pull ? 'بيسحب من التشغيل' : 'مانيوال بالكامل — مفيش سحب') + '</div></div>' +
+        '<button class="ghost" onclick="acctPullToggle(\'' + esc(x.branch) + '\',' + (x.pull ? '0' : '1') + ')" ' +
+        'style="border-radius:999px;padding:8px 14px;border-color:#d4af37;color:#d4af37">' +
+        (x.pull ? 'إيقاف السحب' : 'تشغيل السحب') + '</button></div>';
+    }).join('') : '<div class="spin"></div>') +
+    '<p class="tiny">مقفول = مفيش أي قراءة من برنامج التشغيل خالص، كل حاجة مانيوال. اللي اتسجل قبل كده ما بيتغيّرش ولا بيتمسح.</p>' +
+  '</div></div>' +
+  '<div class="sec"><h2>إلغاء يوم</h2><div class="card">' +
+    '<div class="field"><label>اليوم</label><input type="date" class="inp" id="cdDate" value="' + esc(S.date) + '"></div>' +
+    '<button class="ghost" onclick="acctCancelPreview()" style="width:100%;border-color:#b4552d;color:#e08a5f">إلغاء اليوم — معاينة الأول</button>' +
+    (pv ? ('<div style="border:1px solid #b4552d;border-radius:14px;padding:10px;margin-top:10px">' +
+      '<div class="nm">هيتشال من يوم ' + esc(dateAr(pv.date)) + ' · ' + esc(pv.branch) + '</div>' +
+      (pv.tabs.length ? pv.tabs.map(function (t) {
+        return '<div class="sub">• ' + esc(t.name) + ' — ' + fmt(t.count) + ' سطر' + (num(t.total) ? ' · ' + money(t.total) : '') + '</div>';
+      }).join('') : '<div class="sub">• مفيش سطور في تابات الحسابات</div>') +
+      (num(pv.wallet.count) ? '<div class="sub">• دفتر المحافظ — ' + fmt(pv.wallet.count) + ' حركة (وارد ' + money(pv.wallet.in) + ' · منصرف ' + money(pv.wallet.out) + ')</div>' : '<div class="sub">• مفيش حركات محافظ</div>') +
+      (pv.dayrev ? '<div class="sub">• قائمة الدخل — إيراد اليوم ' + money(pv.dayrev.total) + ' (عمليات ' + money(pv.dayrev.ops) + ' · اكسسوارات ' + money(pv.dayrev.acc) + ' · أخرى ' + money(pv.dayrev.other) + ')</div>' : '<div class="sub">• مفيش إيراد إقفال لليوم ده</div>') +
+      '<p class="tiny">اليوم هيرجع أصفار: مفيش سطور، مفيش حركات محافظ، ومفيش أثر في قائمة الدخل. اللي انت كتبته بإيدك في تابات الحسابات بيتشال كمان. سطور برنامج الموظفين نفسه ما بتتمسحش.</p>' +
+      '<button class="primary" onclick="acctCancelDo()" style="background:#b4552d;color:#fff">أيوه، الغي اليوم</button>' +
+      '<button class="ghost" onclick="acctCancelReset()" style="width:100%;margin-top:8px">رجوع</button>' +
+      (pv.pull ? '<button class="ghost" onclick="acctPullDay(\'' + esc(pv.date) + '\')" style="width:100%;margin-top:8px;border-color:#2f6b4a;color:#3fbf7f">اسحب اليوم من التشغيل تاني</button>' : '') +
+      '</div>') : '') +
+  '</div></div>' +
+  '<div class="sec"><h2>الأرصدة الافتتاحية</h2><div class="card">';
   if (!o) h += '<div class="spin"></div>';
   else if (o.ok === false) h += '<div class="empty">مش قادر أجيب الأرصدة<br>' + esc(o.error || '') + '</div>';
   else {
@@ -2726,7 +2820,7 @@ function loadForScreen() {
   else if (k === 'profit') loadProfit();
   else if (k === 'report') { loadReport(); }
   else if (k === 'log') loadLog();
-  else if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); }
+  else if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); loadSettings(); }
 }
 
 /* ---------- router ---------- */
@@ -2793,7 +2887,7 @@ function bind() {
       if (k === 'profit' && !S.profit) loadProfit();
       if (k === 'report') { if (!S.monthData) loadReport(); }
       if (k === 'log' && !S.log) loadLog();
-      if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); }
+      if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); loadSettings(); }
     };
   });
   var onTab = document.querySelector('.nav button.on');
