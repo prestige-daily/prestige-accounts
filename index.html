@@ -7,7 +7,7 @@
 <script>
 /* كسر الكاش: أي فتح من غير رقم نسخة بياخد نسخة جديدة من الملف */
 (function () {
-  var B = '349';
+  var B = '350';
   try {
     if (/[?&]v=/.test(location.search) || /[?&]mock=1/.test(location.search)) return;
     location.replace(location.pathname + '?v=' + B + (location.hash || ''));
@@ -1758,9 +1758,11 @@ function viewProtFilmForm() {
     '<div class="two"><div class="field"><label>سعر فيلم الحماية</label><input class="inp" id="pfx_fcost" inputmode="decimal" value="' + esc(f.filmCost || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>المدفوع منه</label><input class="inp" id="pfx_fpaid" inputmode="decimal" value="' + esc(f.filmPaid || '') + '" placeholder="0"></div></div>' +
     '<div class="field"><label class="lb">طريقة دفع الفيلم</label><div class="chips wrap">' + wchips('data-pfx-fm', f.filmMethod || '') + '</div></div>' +
+    preBox(f, 'protFilmForm', 'filmPre') +
     '<div class="two"><div class="field"><label>مصنعية تركيب</label><input class="inp" id="pfx_labor" inputmode="decimal" value="' + esc(f.labor || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>المدفوع منها</label><input class="inp" id="pfx_lpaid" inputmode="decimal" value="' + esc(f.laborPaid || '') + '" placeholder="0"></div></div>' +
     '<div class="field"><label class="lb">طريقة دفع المصنعية</label><div class="chips wrap">' + wchips('data-pfx-lm', f.laborMethod || '') + '</div></div>' +
+    preBox(f, 'protFilmForm', 'laborPre') +
     '<div class="two"><div class="field"><label>حل و تركيب</label><input class="inp" id="pfx_fit" inputmode="decimal" value="' + esc(num(f.fit) || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>عمولة</label><input class="inp" id="pfx_comm" inputmode="decimal" value="' + esc(f.commission || '') + '" placeholder="0"></div></div>' +
     '<p class="tiny" style="margin:-4px 0 10px">حل وتركيب بيتقرا من التشغيل لوحده (' +
@@ -4421,6 +4423,8 @@ function bindExtra() {
                     filmCost: g('pfx_fcost'), filmPaid: g('pfx_fpaid'), filmMethod: f.filmMethod || '',
                     labor: g('pfx_labor'), laborPaid: g('pfx_lpaid'), laborMethod: f.laborMethod || '',
                     fit: g('pfx_fit'), commission: g('pfx_comm'), note: g('pfx_note') };
+    payload.pre = !!f.filmPre;
+    payload.pre2 = !!f.laborPre;
     if (Number(payload.filmPaid) > 0 && !payload.filmMethod) { toast('اختار طريقة دفع الفيلم'); return; }
     if (Number(payload.laborPaid) > 0 && !payload.laborMethod) { toast('اختار طريقة دفع المصنعية'); return; }
     pfxS.disabled = true;
