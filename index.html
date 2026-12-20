@@ -787,7 +787,7 @@ function viewRev() {
       '<button class="primary" onclick="loadRev()">جرب تاني</button></div></div>');
   }
   var t = (d && d.totals) || {};
-  body += '<div class="sec"><h2>اسحب أرقام يوم من التشغيل</h2><div class="card">' +
+  body += '<div class="sec" style="display:none"><h2>اسحب أرقام يوم من التشغيل</h2><div class="card">' +
     '<div class="two"><div class="field"><label>اليوم</label>' +
       '<input class="inp" id="rv_date" type="date" value="' + esc(S.revPullDate || S.date) + '"></div>' +
       '<div class="field"><label>&nbsp;</label><button class="primary" onclick="revPull()">اسحب الأرقام</button></div></div>' +
@@ -803,6 +803,7 @@ function viewRev() {
       kpi('عربيات (استرشادي)', '<span dir="ltr">' + fmt(t.cars) + '</span>') +
     '</div></div></div>';
   body += '<div class="sec"><h2>أيام الشهر</h2><div class="card">' +
+    '<p class="tiny" style="margin-bottom:8px">كل الأرقام هنا بتتكتب بالإيد — الربط مع برنامج التشغيل اتشال.</p>' +
     (!d ? '<div class="spin"></div>' : (d.rows && d.rows.length) ? d.rows.map(function (x) {
       var man = String(x.src) === 'manual';
       return '<div class="row"><div><div class="nm">' + esc(dateAr(x.date)) +
@@ -2778,7 +2779,12 @@ function viewSettings() {
     (S.openOn === false ? 'افتح بدون باسورد' : 'اقفله بباسورد') + '</button></div>' +
     '<p class="tiny">لو قفلته، البرنامج بيرجع يطلب باسورد الإدارة بتاع برنامج الموظفين.</p>' +
   '</div></div>' +
-  '<div class="sec"><h2>سحب بيانات برنامج التشغيل</h2><div class="card">' +
+  '<div class="sec"><h2>الربط مع برنامج التشغيل</h2><div class="card">' +
+    '<div class="row"><div><div class="nm">الرابط مقطوع</div>' +
+    '<div class="sub">الحسابات مش بتقرا أي حاجة من برنامج التشغيل — كل الأرقام بتتكتب هنا بالإيد.</div></div>' +
+    '<span class="pill gray">مقفول</span></div>' +
+  '</div></div>' +
+  '<div class="sec" style="display:none"><h2>سحب بيانات برنامج التشغيل</h2><div class="card">' +
     (st.length ? st.map(function (x) {
       var md = x.mode || (x.pull ? 'on' : 'off');
       var lbl = md === 'on' ? 'تشغيل ١٠٠٪ — بيقرا وبيسجل' : (md === 'part' ? 'إيقاف جزئي — إرشادي بس، مش بيتسجل' : 'إيقاف كلي — مفيش قراءة');
@@ -3356,7 +3362,8 @@ var MAS_SEC = [
   { k: 'film', t: 'أفلام الحماية',      f: ['الضمان', 'التكلفة'], hint: 'الضمان زي: 10 سنين · سنة · 6 شهور' },
   { k: 'sup',  t: 'الموردين',           f: ['التليفون'], hint: '' },
   { k: 'chn',  t: 'قنوات البيع',        f: ['النسبة %'], hint: '' },
-  { k: 'mat',  t: 'خامات التشغيل',      f: ['الوحدة'], hint: '' }
+  { k: 'mat',  t: 'خامات التشغيل',      f: ['الوحدة'], hint: '' },
+  { k: 'sal',  t: 'المرتبات',           f: ['الراتب الشهري', 'الفرع'], hint: 'الاسم + الراتب الشهري + الفرع — منها بتتحسب شاشة المرتبات' }
 ];
 function masSec(kind) {
   for (var i = 0; i < MAS_SEC.length; i++) if (MAS_SEC[i].k === kind) return MAS_SEC[i];
