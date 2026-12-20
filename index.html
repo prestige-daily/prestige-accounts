@@ -7,7 +7,7 @@
 <script>
 /* كسر الكاش: أي فتح من غير رقم نسخة بياخد نسخة جديدة من الملف */
 (function () {
-  var B = '345';
+  var B = '349';
   try {
     if (/[?&]v=/.test(location.search) || /[?&]mock=1/.test(location.search)) return;
     location.replace(location.pathname + '?v=' + B + (location.hash || ''));
@@ -284,6 +284,15 @@ function monthAr(m) {
 }
 /* اختيار شريحة/زرار جوه فورم: بنعلّم المختار مكانه من غير ما نعيد رسم الشاشة،
    عشان أي حاجة اتكتبت في الفورم ما تتمسحش. */
+function preBox(f, stateKey, field) {
+  field = field || 'pre';
+  var on = !!(f && f[field]);
+  return '<div class="field"><label class="lb">مسجّل قبل كده في القناة؟</label>' +
+    '<button type="button" data-pre="1" data-prestate="' + stateKey + '" data-prefield="' + field + '" style="width:100%;border-radius:12px;padding:13px;font-size:14px;border:1px solid ' + (on ? '#d4af37' : '#2a2a2a') + ';background:' + (on ? 'rgba(212,175,55,.16)' : 'transparent') + ';color:' + (on ? '#d4af37' : '#a8a29a') + ';font-weight:800">' +
+      (on ? '✓ متعلّم: مسجّل قبل كده في القناة — مش هينزل حركة' : 'علّم هنا لو مسجّله في القناة قبل كده') + '</button>' +
+    '<p class="tiny">لو انت سجّلت المبلغ ده في القناة قبل كده، علّم هنا: السطر بيتحفظ عادي والتكلفة بتتحسب مرة واحدة، وبس مش هينزل حركة تانية في القناة.</p></div>';
+}
+
 function chipPick(btn, cls) {
   try {
     var grp = btn.parentNode;
@@ -1188,6 +1197,7 @@ function viewAdvForm() {
         return '<button type="button" data-aw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">السلفة بتنزل منصرف في دفتر المحفظة اللي تختارها. لو اخترت الخزينة، بتنزل جوّه صافي كاش اليوم ومش بتتسجل مرتين.</p></div>' +
+    preBox(f, 'advForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="av_note" value="' + esc(f.note || '') + '" placeholder="سبب السلفة"></div>' +
     (f.err ? '<div style="color:#ff6b6b;font-size:13px;line-height:1.7;margin:6px 2px">' + f.err + '</div>' : '') +
     '<button class="primary" id="av_save">حفظ السلفة</button>' +
@@ -1429,6 +1439,7 @@ function viewTpForm() {
         return '<button type="button" data-tw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">بتتكتب في تاب المصروفات بنفس اللحظة، وبتتحسب في صافي كاش اليوم (أو منصرف في دفتر المحفظة اللي تختارها).</p></div>' +
+    preBox(f, 'tpForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="t_note" value="' + esc(f.note || '') + '" placeholder="تفاصيل"></div>' +
     '<button class="primary" id="t_save">حفظ النسبة</button>' +
     '<button class="ghost" id="t_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
@@ -1515,6 +1526,7 @@ function viewSpPayCard() {
         return '<button type="button" data-pw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">بتنزل منصرف في دفتر المحفظة اللي تختارها في التاريخ اللي تكتبه.</p></div>' +
+    preBox(f, 'spPay') +
     '<button class="primary" id="p_save">تأكيد الدفع</button>' +
     '<button class="ghost" id="p_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
@@ -1538,6 +1550,7 @@ function viewSpForm() {
         return '<button type="button" data-sw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">نسبة المشرف مش جوه صافي كاش اليوم في التشغيل، فبتنزل منصرف في دفتر المحفظة اللي تختارها — الخزينة كمان.</p></div>' +
+    preBox(f, 'spForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="s_note" value="' + esc(f.note || '') + '" placeholder="تفاصيل"></div>' +
     '<button class="primary" id="s_save">حفظ النسبة</button>' +
     '<button class="ghost" id="s_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
@@ -1604,6 +1617,7 @@ function viewMustForm() {
         return '<button type="button" data-mw2="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
+    preBox(f, 'mustForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="mu_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
     '<button class="primary" id="mu_save">حفظ الصرف</button>' +
     (editing ? '<button class="ghost" id="mu_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف السطر</button>' : '') +
@@ -1852,6 +1866,7 @@ function viewVendorRowForm() {
         return '<button type="button" data-vw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">إجبارية لو المصروف أكبر من صفر — بينزل منصرف واحد في دفترها. المستحق = الإجمالي − المصروف.</p></div>' +
+    preBox(f, 'vendorRow') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="vr_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
     '<button class="primary" id="vr_save">حفظ الحركة</button>' +
     (editing ? '<button class="ghost" id="vr_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف الحركة</button>' : '') +
@@ -1920,6 +1935,7 @@ function viewAccBuyForm() {
         return '<button type="button" data-abw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
+    preBox(f, 'accbuyForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="ab_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
     '<button class="primary" id="ab_save">حفظ الشراء</button>' +
     (editing ? '<button class="ghost" id="ab_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف السطر</button>' : '') +
@@ -2011,6 +2027,7 @@ function viewCustForm() {
           return '<button type="button" data-cw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
         }).join('') + '</div>' +
         '<p class="tiny">' + (kind === 'hand' ? 'التسليم بينزل منصرف في دفتر المحفظة.' : 'الرد بينزل وارد في دفتر المحفظة.') + ' إجبارية.</p></div>') +
+    preBox(f, 'custForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="c_note" value="' + esc(f.note || '') + '" placeholder="سبب العهدة / تفاصيل التسوية"></div>' +
     '<button class="primary" id="c_save">حفظ الحركة</button>' +
     (editing ? '<button class="ghost" id="c_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف الحركة</button>' : '') +
@@ -2077,6 +2094,7 @@ function viewRentForm() {
         return '<button type="button" data-rw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
+    preBox(f, 'rentForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="r_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
     '<button class="primary" id="r_save">حفظ الإيجار</button>' +
     (editing ? '<button class="ghost" id="r_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف السطر</button>' : '') +
@@ -2222,6 +2240,7 @@ function viewMatForm() {
         return '<button type="button" data-mw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
+    preBox(f, 'matForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="m_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
     '<button class="primary" id="m_save">حفظ الخامة</button>' +
     (editing ? '<button class="ghost" id="m_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف الخامة</button>' : '') +
@@ -2605,6 +2624,7 @@ function viewProfitForm() {
         return '<button type="button" data-prw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">إجبارية — التوزيع بينزل منصرف واحد في دفترها.</p></div>' +
+    preBox(f, 'profitForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="pr_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
     '<button class="primary" id="pr_save">حفظ التوزيع</button>' +
     (editing ? '<button class="ghost" id="pr_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف التوزيع</button>' : '') +
@@ -3013,6 +3033,7 @@ function viewPurForm() {
         return '<button type="button" data-puw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">المشتريات بتنزل منصرف في دفتر المحفظة اللي تختارها — مرة واحدة للسطر.</p></div>' +
+    preBox(f, 'purForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="p_note" value="' + esc(f.note || '') + '"></div>' +
     '<button class="primary" id="p_save">حفظ</button>' +
     '<button class="ghost" id="p_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
@@ -3168,6 +3189,7 @@ function viewAccForm() {
         return '<button type="button" data-acw="' + esc(w.k) + '" class="' + ((S.accForm && S.accForm.wallet) === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
       '<p class="tiny">إجبارية مع «مدفوع له» — المبلغ بينزل منصرف في دفترها. «مستحق له» تسجيل استحقاق بس، مفيش فلوس بتتحرك.</p></div>' +
+    preBox(f, 'accForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="a_note" placeholder="نسبة / مسحوبات / مسدد"></div>' +
     '<button class="primary" id="a_save">حفظ</button>' +
     '<button class="ghost" id="a_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
@@ -3756,6 +3778,19 @@ function bind() {
       S.expForm.wallet = this.getAttribute('data-ew'); chipPick(this);
     };
   });
+  document.querySelectorAll('[data-pre]').forEach(function (b) {
+    b.onclick = function () {
+      var sk = this.getAttribute('data-prestate'), fld = this.getAttribute('data-prefield') || 'pre';
+      var st = S[sk];
+      if (!st) { S[sk] = {}; st = S[sk]; }
+      st[fld] = !st[fld];
+      var on = !!st[fld];
+      this.style.borderColor = on ? '#d4af37' : '#2a2a2a';
+      this.style.background = on ? 'rgba(212,175,55,.16)' : 'transparent';
+      this.style.color = on ? '#d4af37' : '#a8a29a';
+      this.textContent = on ? '✓ متعلّم: مسجّل قبل كده في القناة — مش هينزل حركة' : 'علّم هنا لو مسجّله في القناة قبل كده';
+    };
+  });
   document.querySelectorAll('[data-epre]').forEach(function (b) {
     b.onclick = function () {
       if (!S.expForm) return;
@@ -3854,6 +3889,7 @@ function bind() {
                date: (dt && dt.value) || S.spPay.date, wallet: S.spPay.wallet || '' };
     if (!pl.wallet) { toast('اختار المحفظة الأول'); return; }
     ps0.disabled = true;
+    pl.pre = !!(S.spPay && S.spPay.pre);
     call('acctSupPctPay', pl, function (r) {
       ps0.disabled = false;
       if (r && r.ok) {
@@ -3877,6 +3913,7 @@ function bind() {
     if (!pl.wallet) { toast('اختار المحفظة الأول'); return; }
     if (!(Number(pl.amount) > 0)) { toast('اكتب المبلغ'); return; }
     ss.disabled = true;
+    pl.pre = !!(S.spForm && S.spForm.pre);
     call('acctSupPctAdd', pl, function (r) {
       ss.disabled = false;
       if (r && r.ok) {
@@ -3975,6 +4012,7 @@ function bind() {
     if (!pl.wallet) { toast('اختار المحفظة الأول'); return; }
     if (!(Number(pl.amount) > 0)) { toast('اكتب المبلغ'); return; }
     ts.disabled = true;
+    pl.pre = !!(S.tpForm && S.tpForm.pre);
     call('acctExpenseAdd', pl, function (r) {
       ts.disabled = false;
       if (r && r.ok) {
@@ -4054,6 +4092,7 @@ function bind() {
       return;
     }
     asv.disabled = true;
+    pl.pre = !!(S.advForm && S.advForm.pre);
     call('acctAdvanceAdd', pl, function (r) {
       asv.disabled = false;
       if (r && r.ok) {
@@ -4144,6 +4183,7 @@ function bind() {
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
     if (!payload.wallet) { toast('اختار المحفظة'); return; }
     pfs.disabled = true;
+    payload.pre = !!(S.profitForm && S.profitForm.pre);
     call('acctDistSave', payload, function (r) {
       pfs.disabled = false;
       if (r && r.ok) {
@@ -4306,6 +4346,7 @@ function bindExtra() {
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
     if (!payload.wallet) { toast('اختار المحفظة'); return; }
     mus.disabled = true;
+    payload.pre = !!(S.mustForm && S.mustForm.pre);
     call('acctMustSave', payload, function (r) {
       mus.disabled = false;
       if (r && r.ok) {
@@ -4463,6 +4504,7 @@ function bindExtra() {
     if (!(Number(payload.total) > 0)) { toast('اكتب السعر الإجمالي'); return; }
     if (Number(payload.paid) > 0 && !payload.wallet) { toast('اختار المحفظة'); return; }
     vrs.disabled = true;
+    payload.pre = !!(S.vendorRow && S.vendorRow.pre);
     call('acctVendorRowSave', payload, function (r) {
       vrs.disabled = false;
       if (r && r.ok) {
@@ -4531,6 +4573,7 @@ function bindExtra() {
     if (!(Number(payload.price) > 0) && !(Number(payload.total) > 0)) { toast('اكتب السعر أو الإجمالي'); return; }
     if (!payload.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
     abs2.disabled = true;
+    payload.pre = !!(S.accbuyForm && S.accbuyForm.pre);
     call('acctAccBuySave', payload, function (r) {
       abs2.disabled = false;
       if (r && r.ok) {
@@ -4593,6 +4636,7 @@ function bindExtra() {
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
     if (kind !== 'settle' && !payload.wallet) { toast('اختار المحفظة'); return; }
     cs2.disabled = true;
+    payload.pre = !!(S.custForm && S.custForm.pre);
     call('acctCustSave', payload, function (r) {
       cs2.disabled = false;
       if (r && r.ok) {
@@ -4649,6 +4693,7 @@ function bindExtra() {
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
     if (!payload.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
     rs.disabled = true;
+    payload.pre = !!(S.rentForm && S.rentForm.pre);
     call('acctRentSave', payload, function (r) {
       rs.disabled = false;
       if (r && r.ok) {
@@ -4714,6 +4759,7 @@ function bindExtra() {
     if (!(Number(payload.price) > 0) && !(Number(payload.total) > 0)) { toast('اكتب السعر أو الإجمالي'); return; }
     if (!payload.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
     ms.disabled = true;
+    payload.pre = !!(S.matForm && S.matForm.pre);
     call('acctMatSave', payload, function (r) {
       ms.disabled = false;
       if (r && r.ok) {
@@ -4742,6 +4788,7 @@ function bindExtra() {
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
     if (!payload.wallet) { toast('اختار المحفظة اللي دفعت'); return; }
     ps.disabled = true;
+    payload.pre = !!(S.purForm && S.purForm.pre);
     call('acctPurchaseSave', payload, function (r) {
       ps.disabled = false;
       if (r && r.ok) { S.purForm = null; toast('اتحفظ ✓ ونزل منصرف في دفتر ' + wLabel(payload.wallet)); loadPurchases(); return; }
@@ -4853,6 +4900,7 @@ function bindExtra() {
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
     if (payload.dir === 'paid' && !payload.wallet) { toast('اختار المحفظة اللي دفعت منها'); return; }
     as2.disabled = true;
+    payload.pre = !!(S.accForm && S.accForm.pre);
     call('acctPersonMoveSave', payload, function (r) {
       as2.disabled = false;
       if (r && r.ok) {
