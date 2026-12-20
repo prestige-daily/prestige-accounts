@@ -3147,16 +3147,36 @@ function balanceBox() {
 }
 function balSeedSet() {
   var b = S.balBranch || S.branch || BRANCHES[0];
+  S.balOpen = true;
+  S.balMsg = 'بيتحفظ…'; S.balMsgBad = false; render();
   call('acctSeedSet', { month: S.month, branch: b }, function (r) {
-    if (r && r.ok) { toast(r.already ? 'متوازن أصلاً ✓' : 'اتحطت تسوية افتراضية ' + fmt(r.amount)); loadBal(b); return; }
-    toast('مش اتعمل. جرب تاني');
+    if (r && r.ok) {
+      S.balMsg = r.amount ? ('اتحطت تسوية افتراضية ' + fmt(r.amount) + ' ج.م') : 'الميزان متوازن أصلاً ✓';
+      S.balMsgBad = false;
+      S.bal = undefined; loadBal(b);
+      return;
+    }
+    var e = (r && r.error) || 'net';
+    S.balMsg = 'مش اتعملت التسوية — ' + (e === 'auth' ? 'الجلسة انتهت، اقفل وافتح البرنامج'
+      : e === 'balance' ? 'مش قادر أحسب الميزان دلوقتي'
+      : e === 'branch' ? 'اختار فرع الأول'
+      : ('خطأ: ' + e));
+    S.balMsgBad = true;
+    render();
   });
 }
 function balSeedClear() {
   var b = S.balBranch || S.branch || BRANCHES[0];
+  S.balOpen = true;
+  S.balMsg = 'بيتشيل…'; S.balMsgBad = false; render();
   call('acctSeedClear', { month: S.month, branch: b }, function (r) {
-    if (r && r.ok) { toast('التسوية اتشالت ✓'); loadBal(b); return; }
-    toast('مش اتعمل. جرب تاني');
+    if (r && r.ok) {
+      S.balMsg = 'التسوية الافتراضية اتشالت ✓'; S.balMsgBad = false;
+      S.bal = undefined; loadBal(b); return;
+    }
+    var e = (r && r.error) || 'net';
+    S.balMsg = 'مش اتشالت — ' + (e === 'auth' ? 'الجلسة انتهت، اقفل وافتح البرنامج' : ('خطأ: ' + e));
+    S.balMsgBad = true; render();
   });
 }
 /* شريط ميزان الفرع: جوّه الفرع، لاصق فوق، وبيبان في كل التابات.
@@ -3184,6 +3204,7 @@ function balStrip() {
       (num(d.seed) ? '<div class="bsr"><span>تسوية افتراضية <span class="pill">افتراضي</span></span><b>' + money(d.seed) + '</b></div>' : '') +
       '<div class="bsr"><span>المجموع</span><b>' + money(d.sum) + '</b></div>' +
       '<div class="bsr"><span>' + (bal ? 'متوازن ✓' : 'الفرق') + '</span><b style="color:' + color + '">' + (bal ? 'صفر' : money(diff)) + '</b></div>' +
+      (S.balMsg ? ('<p class="tiny" style="color:' + (S.balMsgBad ? '#e08a5f' : '#7ddc8f') + ';margin:6px 0 0">' + esc(S.balMsg) + '</p>') : '') +
       '<div style="display:flex;gap:8px;margin-top:8px" onclick="event.stopPropagation()">' +
         (bal ? '' : '<button class="ghost" onclick="balSeedSet()" style="flex:1;border-color:#d4af37;color:#d4af37">سوّي الفرق افتراضيًا</button>') +
         (num(d.seed) ? '<button class="ghost" onclick="balSeedClear()" style="flex:1;border-color:#b4552d;color:#e08a5f">شيل التسوية</button>' : '') +
