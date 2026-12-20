@@ -314,6 +314,8 @@ function walletChips() {
 }
 
 function branchChips(extra) {
+  /* جوّه الفرع: أسماء الفروع التانية بتختفي. التبديل من شاشة اختيار الفرع (زرار الفرع فوق). */
+  if (S.branch && !extra) return '';
   var list = extra || BRANCHES.map(function (b) { return { k: b, t: b }; });
   return '<div class="chips">' + list.map(function (x) {
     return '<button data-branch="' + esc(x.k) + '" class="' + (S.branch === x.k ? 'on' : '') + '">' + esc(x.t) + '</button>';
@@ -1252,6 +1254,7 @@ function viewProtFilms() {
             : num(x.laborLeft) > 0.009
               ? '<span class="pill" style="border-color:#b4552d;color:#e08a5f">متبقي مصنعية ' + fmt(x.laborLeft) + '</span>'
               : '<span class="pill" style="border-color:#2f6b4a;color:#3fbf7f">المصنعية مسددة</span>') + '</div>' +
+          (x.indicative ? '<div class="sub" style="color:#d4af37">إرشادي — من التشغيل، مش مسجل ولا بينزل فلوس</div>' : '') +
           line('حل و تركيب', fmt(x.fit) + (x.fitSrc === 'manual'
             ? ' <span class="pill" style="border-color:#d4af37;color:#d4af37">معدّل مانيوال</span>'
             : (num(x.fitAuto) > 0 ? ' <span class="pill">من التشغيل</span>'
@@ -2377,6 +2380,12 @@ function acctOpenToggle(open) {
     toast('مش اتعمل. جرب تاني');
   });
 }
+function acctPullSet(branch, mode) {
+  call('acctSettingSave', { branch: branch, mode: mode }, function (r) {
+    if (r && r.ok) { toast(mode === 'on' ? 'تشغيل ١٠٠٪ ✓' : (mode === 'part' ? 'إيقاف جزئي ✓' : 'إيقاف كلي ✓')); loadSettings(); return; }
+    toast('مش اتعمل. جرب تاني');
+  });
+}
 function acctPullToggle(branch, on) {
   call('acctSettingSave', { branch: branch, pull: !!on }, function (r) {
     if (r && r.ok) { toast(on ? 'السحب اتشغّل ✓' : 'السحب اتوقف ✓'); loadSettings(); return; }
@@ -2423,11 +2432,14 @@ function viewSettings() {
   '</div></div>' +
   '<div class="sec"><h2>سحب بيانات برنامج التشغيل</h2><div class="card">' +
     (st.length ? st.map(function (x) {
-      return '<div class="row"><div><div class="nm">' + esc(x.branch) + '</div><div class="sub">' +
-        (x.pull ? 'بيسحب من التشغيل' : 'مانيوال بالكامل — مفيش سحب') + '</div></div>' +
-        '<button class="ghost" onclick="acctPullToggle(\'' + esc(x.branch) + '\',' + (x.pull ? '0' : '1') + ')" ' +
-        'style="border-radius:999px;padding:8px 14px;border-color:#d4af37;color:#d4af37">' +
-        (x.pull ? 'إيقاف السحب' : 'تشغيل السحب') + '</button></div>';
+      var md = x.mode || (x.pull ? 'on' : 'off');
+      var lbl = md === 'on' ? 'تشغيل ١٠٠٪ — بيقرا وبيسجل' : (md === 'part' ? 'إيقاف جزئي — إرشادي بس، مش بيتسجل' : 'إيقاف كلي — مفيش قراءة');
+      return '<div class="row"><div><div class="nm">' + esc(x.branch) + '</div><div class="sub">' + esc(lbl) + '</div></div>' +
+        '<div class="chips">' +
+        '<button class="ghost' + (md === 'off' ? ' on' : '') + '" onclick="acctPullSet(\'' + esc(x.branch) + '\',\'off\')" style="border-radius:999px;padding:6px 10px">إيقاف كلي</button>' +
+        '<button class="ghost' + (md === 'part' ? ' on' : '') + '" onclick="acctPullSet(\'' + esc(x.branch) + '\',\'part\')" style="border-radius:999px;padding:6px 10px">إيقاف جزئي</button>' +
+        '<button class="ghost' + (md === 'on' ? ' on' : '') + '" onclick="acctPullSet(\'' + esc(x.branch) + '\',\'on\')" style="border-radius:999px;padding:6px 10px">تشغيل ١٠٠٪</button>' +
+        '</div></div>';
     }).join('') : '<div class="spin"></div>') +
     '<p class="tiny">مقفول = مفيش أي قراءة من برنامج التشغيل خالص، كل حاجة مانيوال. اللي اتسجل قبل كده ما بيتغيّرش ولا بيتمسح.</p>' +
   '</div></div>' +
