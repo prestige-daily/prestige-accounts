@@ -252,6 +252,26 @@ function toast(m) {
 }
 
 /* ---------- transport ---------- */
+/* كود الخطأ اللي راجع من السيرفر بيتقال بالعربي — مش «مش اتحفظ» وخلاص. */
+var ERRTXT = {
+  auth: 'الجلسة انتهت — اعمل تسجيل دخول تاني',
+  amount: 'المبلغ مش صحيح',
+  note: 'اكتب البيان',
+  date: 'التاريخ مش صحيح',
+  branch: 'اختار الفرع الأول',
+  channel: 'اختار القناة',
+  wallet: 'اختار المحفظة',
+  closed: 'الشهر مقفول — افتحه الأول',
+  notfound: 'الحركة مش موجودة',
+  timeout: 'الاتصال اتأخر — راجع الحركة قبل ما تعيدها',
+  net: 'مفيش اتصال بالسيرفر',
+  bad_response: 'رد السيرفر مش مفهوم'
+};
+function errTxt(r) {
+  if (!r) return 'مفيش رد من السيرفر';
+  if (r.error && ERRTXT[r.error]) return ERRTXT[r.error];
+  return r.error ? ('خطأ: ' + r.error) : 'مش اتحفظ';
+}
 var BAL_WRITE = /(Save|Del|Cancel|Set|Clear|Add|Edit|Update|Pay|Move|Pull|Close|Open|Seed|Restore|Undo|Toggle)/;
 var BAL_T = null;
 /* أي كتابة ناجحة = الميزان بقى قديم: نعيد حسابه فورًا عشان الشريط يتحدّث
@@ -2396,51 +2416,15 @@ function viewCash() {
     '<p class="tiny">الحركة التلقائية مربوطة باليوم — لو اليوم اتقفل تاني بتتحدّث هي نفسها، مش بيتضاف يوم تاني. الرصيد لكل فرع لوحده، وكل محفظة دفتر لوحدها — مفيش جمع بين الخزينة وفوري.</p>' +
   '</div></div>';
 
-  var dRows = c.rows || [];
-  if (S.wallet !== 'cash') {
-    /* محفظة غير الخزينة: مطابقة رقم اليوم اللي جه من برنامج الموظفين مع حركة الدفتر */
-    var dayRow = null, kk;
-    for (kk = 0; kk < rows.length; kk++) if (rows[kk].source === 'day' && rows[kk].ref === S.date) dayRow = rows[kk];
-    var dv = c.dayWallet == null ? null : num(c.dayWallet);
-    var mv = dayRow ? num(dayRow.gross == null ? dayRow.amount : dayRow.gross) * (dayRow.kind === 'out' ? -1 : 1) : null;
-    h += '<div class="sec"><h2>مطابقة ' + esc(wLabel(S.wallet)) + ' اليوم — من برنامج الموظفين</h2><div class="card">' +
-      '<div class="row"><div class="nm">اللي وصل في إقفال اليوم</div><div class="val">' + (dv == null ? '—' : money(dv)) + '</div></div>' +
-      '<div class="row"><div class="nm">الحركة في دفتر ' + esc(wLabel(S.wallet)) + ' (قبل العمولة)</div><div class="val">' + (mv == null ? '—' : money(mv)) + '</div></div>' +
-      (dv != null && mv != null ? '<p class="tiny ' + (Math.round((dv - mv) * 100) === 0 ? '' : 'red') + '">' +
-        (Math.round((dv - mv) * 100) === 0 ? 'مطابق' : 'فرق ' + fmt(dv - mv)) + '</p>' : '') +
-      (dv == null ? '<p class="tiny">اليوم ده وصل من غير رقم ' + esc(wLabel(S.wallet)) + ' — مفيش حركة اتسجلت له، ومفيش رقم اتحسب بالنيابة.</p>' : '') +
-      '<p class="tiny">الرقم جاي من برنامج الموظفين زي ما هو. لو اتعدّل مانيوال، العلامة والأصل بيفضلوا معروفين في الدفتر.</p>' +
-    '</div></div>';
-  } else {
-  h += '<div class="sec"><h2>مطابقة كاش اليوم — من برنامج الموظفين</h2><div class="card">' +
-    '<div class="row"><div class="nm">رصيد كاش برنامج الموظفين نهاية اليوم (' + esc(dateAr(S.date)) + ')</div>' +
-      '<div class="val">' + money(c.closing) + '</div></div>' +
-    '<div class="row"><div class="nm">الجرد' + (c.counted != null ? '' : ' — لسه ما اتقفلش') + '</div>' +
-      '<div class="val">' + (c.counted != null ? fmt(c.counted) : '—') + '</div></div>' +
-    (c.counted != null ? '<p class="tiny ' + (num(c.counted) - num(c.closing) === 0 ? '' : 'red') + '">' +
-      (num(c.counted) - num(c.closing) === 0 ? 'مطابق' : 'فرق ' + fmt(num(c.counted) - num(c.closing))) + '</p>' : '') +
-    (dRows.length ? dRows.map(function (x) {
-      var isIn = num(x.inAmt) > 0;
-      return '<div class="row"><div><div class="nm">' + esc(x.item || '') + '</div>' +
-        '<div class="sub">' + esc(x.note || '') + '</div></div>' +
-        '<div class="amt ' + (isIn ? 'green' : 'red') + '">' + sgn(isIn ? x.inAmt : -x.outAmt) + '</div></div>';
-    }).join('') : '<div class="empty">مفيش حركات كاش في اليوم ده في برنامج الموظفين</div>') +
-    '<p class="tiny">ده تفصيل كاش برنامج الموظفين لليوم — للفحص والمطابقة. رصيد الخزينة اللي فوق بيتحسب من حركة الخزينة نفسها.</p>' +
-  '</div></div>';
-  }
   return shell(h);
 }
 
 function loadCash() {
   S.cash = null; render();
+  /* الرابط مقطوع: مفيش أي قراءة من برنامج التشغيل — كل حاجة من دفاتر الحسابات. */
   call('acctCash', { date: S.date, branch: S.branch, month: S.date.slice(0, 7), wallet: S.wallet }, function (r) {
-    if (r && r.ok) { S.cash = r; if (S.screen === 'cash') render(); return; }
-    call('petyReport', { branch: S.branch, from: S.date, to: S.date }, function (p) {
-      if (p && p.ok) {
-        S.cash = { ok: true, opening: p.opening, inTotal: p.inTotal, outTotal: p.outTotal, closing: p.closing, rows: p.rows || [], counted: null };
-      } else S.cash = { ok: false, error: (p && p.error) || (r && r.error) || 'net' };
-      if (S.screen === 'cash') render();
-    });
+    S.cash = (r && r.ok) ? r : { ok: false, error: (r && r.error) || 'net' };
+    if (S.screen === 'cash') render();
   });
 }
 
@@ -3071,15 +3055,31 @@ function viewChannels() {
 
 function viewChanForm() {
   var chs = (S.chan && S.chan.channels) || [];
+  var draft = S.chanDraft || [];
+  var sel = S.chanCh || (chs[0] && chs[0].k) || '';
+  var list = '';
+  if (draft.length) {
+    list = '<div class="tblwrap"><table class="tbl"><tr><th>النوع</th><th>المبلغ</th><th>التاريخ</th><th>ملاحظة</th><th></th></tr>' +
+      draft.map(function (x, i) {
+        return '<tr><td>' + (x.dir === 'in' ? 'وارد' : 'صادر') + '</td>' +
+          '<td class="n">' + fmt(x.amount) + '</td><td class="n">' + esc(x.date) + '</td>' +
+          '<td class="cd">' + esc(x.note || '—') + '</td>' +
+          '<td><button class="del" data-rmchan="' + i + '">×</button></td></tr>';
+      }).join('') + '</table></div>' +
+      '<p class="tiny">' + draft.length + ' حركة مستنية الحفظ على نفس القناة.</p>';
+  }
   return '<div class="sec"><h2>حركة قناة</h2><div class="card">' +
     '<div class="field"><label>القناة</label><select class="inp" id="c_ch">' +
-      chs.map(function (c) { return '<option value="' + esc(c.k) + '">' + esc(c.label) + '</option>'; }).join('') + '</select></div>' +
+      chs.map(function (c) { return '<option value="' + esc(c.k) + '"' + (c.k === sel ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select></div>' +
     '<div class="two"><div class="field"><label>النوع</label><select class="inp" id="c_dir"><option value="out">صادر (تحويل/عمولة)</option><option value="in">وارد</option></select></div>' +
     '<div class="field"><label>المبلغ</label><input class="inp" id="c_amt" inputmode="decimal" placeholder="0"></div></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="c_date" type="date" value="' + esc(S.date) + '"></div>' +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="c_note" placeholder="تحويل لبنك / عمولة..."></div>' +
-    '<button class="primary" id="c_save">حفظ</button>' +
+    '<button class="ghost" id="c_add" style="width:100%;border-color:#d4af37;color:#d4af37">+ ضيف الحركة للقائمة</button>' +
+    list +
+    '<button class="primary" id="c_save" style="margin-top:8px">حفظ الكل</button>' +
     '<button class="ghost" id="c_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
+    '<p class="tiny">تقدر تضيف كذا حركة على نفس القناة قبل الحفظ — كل صف بنوعه ومبلغه وتاريخه وبيانه، والحفظ بيكتبهم مرة واحدة.</p>' +
   '</div></div>';
 }
 
@@ -4652,17 +4652,49 @@ function bindExtra() {
   if (ac1) ac1.onclick = function () { S.chanForm = true; render(); };
   var cc1 = document.getElementById('c_cancel');
   if (cc1) cc1.onclick = function () { S.chanForm = null; render(); };
+  var ca1 = document.getElementById('c_add');
+  if (ca1) ca1.onclick = function () {
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var amt = g('c_amt');
+    if (!(Number(amt) > 0)) { toast('اكتب المبلغ'); return; }
+    S.chanCh = g('c_ch');
+    S.chanDraft = (S.chanDraft || []).concat([{ dir: g('c_dir'), amount: amt, date: g('c_date') || S.date, note: g('c_note') }]);
+    render();
+  };
+  document.querySelectorAll('[data-rmchan]').forEach(function (b) {
+    b.onclick = function () {
+      var i = Number(this.getAttribute('data-rmchan'));
+      S.chanDraft = (S.chanDraft || []).filter(function (x, j) { return j !== i; });
+      render();
+    };
+  });
   var cs1 = document.getElementById('c_save');
   if (cs1) cs1.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
-    var payload = { channel: g('c_ch'), dir: g('c_dir'), amount: g('c_amt'), date: g('c_date'), note: g('c_note') };
-    if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
+    var ch = g('c_ch');
+    var draft = (S.chanDraft || []).slice();
+    var amtNow = g('c_amt');
+    if (Number(amtNow) > 0) draft.push({ dir: g('c_dir'), amount: amtNow, date: g('c_date') || S.date, note: g('c_note') });
+    if (!draft.length) { toast('ضيف حركة الأول'); return; }
+    if (!ch) { toast('اختار القناة'); return; }
+    S.chanCh = ch;
     cs1.disabled = true;
-    call('acctChannelMoveSave', payload, function (r) {
-      cs1.disabled = false;
-      if (r && r.ok) { S.chanForm = null; toast('اتحفظ ✓'); loadChannels(); return; }
-      toast(r && r.error === 'closed' ? 'الشهر مقفول' : 'مش اتحفظ');
-    });
+    (function next(i) {
+      if (i >= draft.length) {
+        S.chanDraft = []; S.chanForm = null;
+        toast('اتحفظت ' + draft.length + ' حركة ✓');
+        loadChannels();
+        return;
+      }
+      var row = draft[i];
+      call('acctChannelMoveSave', { channel: ch, dir: row.dir, amount: row.amount, date: row.date, note: row.note, branch: S.branch }, function (r) {
+        if (r && r.ok) { next(i + 1); return; }
+        cs1.disabled = false;
+        S.chanDraft = draft.slice(i);
+        render();
+        toast('الصف ' + (i + 1) + ' (' + (row.dir === 'in' ? 'وارد' : 'صادر') + ' ' + fmt(row.amount) + ') مش اتحفظ — ' + errTxt(r));
+      });
+    })(0);
   };
   var ac2 = document.getElementById('addAcc');
   if (ac2) ac2.onclick = function () { S.accForm = { wallet: '' }; render(); };
