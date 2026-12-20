@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* كسر الكاش: أي فتح من غير رقم نسخة بياخد نسخة جديدة من الملف */
+(function () {
+  var B = '315';
+  try {
+    if (/[?&]v=/.test(location.search) || /[?&]mock=1/.test(location.search)) return;
+    location.replace(location.pathname + '?v=' + B + (location.hash || ''));
+  } catch (e) {}
+})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
@@ -321,7 +334,7 @@ function viewLogin() {
   }
   return head + '<div class="sub">باسورد فرع ' + esc(S.loginBranch || '') + ' ✓</div>' +
     '<div class="field"><input class="inp" id="uname" autocomplete="username" placeholder="اليوزر نيم"></div>' +
-    '<div class="field"><input class="inp" id="upin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="الرقم السري"></div>' +
+    '<div class="field"><input class="inp" id="upin" type="password" autocomplete="current-password" placeholder="الرقم السري"></div>' +
     '<button class="primary" id="go">دخول</button>' +
     '<div class="err" id="err">' + esc(S.err) + '</div>' +
     '<p class="tiny">الحسابات للإدارة بس: يوزر <b>admin</b> وباسورد الإدارة — نفس برنامج الموظفين.</p>' +
@@ -2352,6 +2365,18 @@ function loadSettings() {
     if (S.screen === 'settings') render();
   });
 }
+function acctOpenState() {
+  call('acctOpenState', {}, function (r) {
+    S.openOn = (r && r.ok) ? !!r.open : null;
+    if (S.screen === 'settings') render();
+  });
+}
+function acctOpenToggle(open) {
+  call('acctOpenSet', { open: !!open }, function (r) {
+    if (r && r.ok) { S.openOn = !!r.open; toast(r.open ? 'بقى مفتوح ✓' : 'اتقفل ✓'); render(); return; }
+    toast('مش اتعمل. جرب تاني');
+  });
+}
 function acctPullToggle(branch, on) {
   call('acctSettingSave', { branch: branch, pull: !!on }, function (r) {
     if (r && r.ok) { toast(on ? 'السحب اتشغّل ✓' : 'السحب اتوقف ✓'); loadSettings(); return; }
@@ -2389,7 +2414,14 @@ function viewSettings() {
   var o = S.opening;
   var st = S.settings || [];
   var pv = S.cancelPrev;
-  var h = '<div class="sec"><h2>سحب بيانات برنامج التشغيل</h2><div class="card">' +
+  var h = '<div class="sec"><h2>قفل البرنامج</h2><div class="card">' +
+    '<div class="row"><div><div class="nm">' + (S.openOn === false ? 'مقفول بباسورد' : 'مفتوح بدون باسورد') + '</div>' +
+    '<div class="sub">' + (S.openOn === false ? 'بيفتح على شاشة باسورد الإدارة' : 'بيفتح على طول — اللينك خاص بيك') + '</div></div>' +
+    '<button class="ghost" onclick="acctOpenToggle(' + (S.openOn === false ? '1' : '0') + ')" style="border-radius:999px;padding:8px 14px;border-color:#d4af37;color:#d4af37">' +
+    (S.openOn === false ? 'افتح بدون باسورد' : 'اقفله بباسورد') + '</button></div>' +
+    '<p class="tiny">لو قفلته، البرنامج بيرجع يطلب باسورد الإدارة بتاع برنامج الموظفين.</p>' +
+  '</div></div>' +
+  '<div class="sec"><h2>سحب بيانات برنامج التشغيل</h2><div class="card">' +
     (st.length ? st.map(function (x) {
       return '<div class="row"><div><div class="nm">' + esc(x.branch) + '</div><div class="sub">' +
         (x.pull ? 'بيسحب من التشغيل' : 'مانيوال بالكامل — مفيش سحب') + '</div></div>' +
@@ -2820,7 +2852,7 @@ function loadForScreen() {
   else if (k === 'profit') loadProfit();
   else if (k === 'report') { loadReport(); }
   else if (k === 'log') loadLog();
-  else if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); loadSettings(); }
+  else if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); loadSettings(); acctOpenState(); }
 }
 
 /* ---------- router ---------- */
@@ -4031,6 +4063,17 @@ function bindExtra() {
 /* ---------- boot ---------- */
 (function boot() {
   try { S.adm = localStorage.getItem(KEY) || ''; } catch (e) {}
+  if (!MOCK) {
+    call('acctOpen', {}, function (r) {
+      if (r && r.ok && r.adm) {
+        S.adm = r.adm;
+        try { localStorage.setItem(KEY, r.adm); } catch (e2) {}
+        S.screen = 'today'; S.branch = ''; S.loginStep = 0;
+      } else { S.screen = 'login'; S.loginStep = 1; }
+      render();
+    });
+    return;
+  }
   if (MOCK) {
     S.adm = 'mock';
     var qs = /[?&]screen=([a-z]+)/.exec(location.search);
