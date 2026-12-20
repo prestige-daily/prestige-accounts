@@ -187,10 +187,10 @@ if (/[?&]mock=1/.test(location.search)) document.write('<scr' + 'ipt src="mock.j
 var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
 var KEY = 'prestige_acct_v1';
 var BRANCHES = ['رشدي', 'الشاطبي', 'مصر الجديدة'];
-/* المحافظ: كل واحدة دفتر زي الخزنة بالظبط. on:false = مسجلة ومقفولة.
+/* المحافظ: كل واحدة دفتر زي الخزينة بالظبط. on:false = مسجلة ومقفولة.
    فتح فاليو أو كريدت = on:true وبس. */
 var WALLETS = [
-  { k: 'cash', t: 'الخزنة', o: 'خزنة فرع', on: true },
+  { k: 'cash', t: 'الخزينة', o: 'خزينة فرع', on: true },
   { k: 'fawry', t: 'فوري', o: 'رصيد فوري', on: true },
   { k: 'valu', t: 'فاليو', o: 'رصيد فاليو', on: true },
   { k: 'credit', t: 'كريدي أجريكول', o: 'رصيد كريدي أجريكول', on: true },
@@ -198,7 +198,7 @@ var WALLETS = [
 ];
 function wLabel(k) {
   for (var i = 0; i < WALLETS.length; i++) if (WALLETS[i].k === k) return WALLETS[i].t;
-  return 'الخزنة';
+  return 'الخزينة';
 }
 /* نوع الإيراد اللي الحركة جاية منه */
 var RTYPE = { ops: 'عمليات', films: 'أفلام حماية', acc: 'اكسسوارات', other: 'إيرادات أخرى', total: 'إجمالي اليوم' };
@@ -304,7 +304,7 @@ var TABS = [
   { k: 'accbuy', t: 'شراء اكسسوارات' },
   { k: 'must', t: 'مصطفى اكسسوارات' },
   { k: 'payroll', t: 'المرتبات' },
-  { k: 'cash', t: 'الخزنة' },
+  { k: 'cash', t: 'الخزينة' },
   { k: 'ppf', t: 'الأفلام' },
   { k: 'protfilms', t: 'أفلام الحماية' },
   { k: 'channels', t: 'القنوات' },
@@ -499,7 +499,7 @@ function viewToday() {
       '<p class="tiny">اتسجل لحظة إقفال اليوم في برنامج الموظفين' + (dr.closedAt ? ' · ' + esc(timeHM(dr.closedAt)) : '') +
         '. لو اليوم اتقفل تاني بيتحدّث نفس الصف — مش بيتجمع. الرقم الكبير اللي فوق من غير اكسسوارات، زي برنامج الموظفين.' +
         (dr.postClose ? ' <b class="red">اليوم ده اتقفل بعد إقفال الشهر.</b>' : '') + '</p>' +
-      (dr.netCash != null ? '<p class="tiny">صافي الكاش اللي نزل خزنة الفرع: <span dir="ltr">' + fmt(dr.netCash) + '</span> — جاي من برنامج الموظفين زي ما هو (مش محسوب هنا)، حركة واحدة مرتبطة باليوم ده، وإعادة الإقفال بتحدّثها مش بتضيفها.</p>' : '<p class="tiny">اليوم ده وصل من غير صافي كاش — مفيش حركة خزنة اتسجلت له.</p>') +
+      (dr.netCash != null ? '<p class="tiny">صافي الكاش اللي نزل خزينة الفرع: <span dir="ltr">' + fmt(dr.netCash) + '</span> — جاي من برنامج الموظفين زي ما هو (مش محسوب هنا)، حركة واحدة مرتبطة باليوم ده، وإعادة الإقفال بتحدّثها مش بتضيفها.</p>' : '<p class="tiny">اليوم ده وصل من غير صافي كاش — مفيش حركة خزينة اتسجلت له.</p>') +
       (dr.fawry != null ? '<p class="tiny">فوري اللي نزل دفتر فوري: <span dir="ltr">' + fmt(dr.fawry) + '</span> — برضه من برنامج الموظفين زي ما هو، حركة واحدة مربوطة باليوم في دفتر فوري.</p>' : '') +
       origLine +
       '<p class="tiny">الشاشة دي عرض فقط — بتقرا من برنامج التشغيل وبتعرض، ومش بتنزّل أي فلوس ولا أي حركة في الكتب. ' +
@@ -545,7 +545,7 @@ function viewToday() {
   h += closeCard;
   h += manualOnly
     ? ('<div class="sec"><div class="card"><p class="tiny">اليوم ده أرقامه مكتوبة بالإيد — مفيش تفصيل خدمات وطرق دفع من برنامج التشغيل. ' +
-        'التفصيل اللي في المحافظ موجود في تاب «الخزنة» ودفاتر المحافظ.</p></div></div>')
+        'التفصيل اللي في المحافظ موجود في تاب «الخزينة» ودفاتر المحافظ.</p></div></div>')
     : ('<div class="cols"><div class="col">' + blockA + '</div><div class="col">' + blockB + '</div></div>');
 
   /* expenses today */
@@ -913,7 +913,7 @@ function viewExpenses() {
         '<div class="sub"><span dir="ltr">' + fmt(b.count) + '</span> مصروف</div></div>' +
         '<div class="amt red">' + money(b.total) + '</div></div>';
     }).join('') : '<div class="empty">مفيش مصروفات الشهر ده</div>') +
-    '<p class="tiny">مصروف الكاش — سواء جاي من التشغيل أو يدوي — داخل أصلاً في صافي كاش اليوم، مش بيتسجل مرتين في الخزنة. أي مصروف على محفظة تانية بينزل منصرف في دفترها.</p>' +
+    '<p class="tiny">مصروف الكاش — سواء جاي من التشغيل أو يدوي — داخل أصلاً في صافي كاش اليوم، مش بيتسجل مرتين في الخزينة. أي مصروف على محفظة تانية بينزل منصرف في دفترها.</p>' +
   '</div></div>';
 
   h += '<div class="sec"><h2>بالبند</h2><div class="card">' +
@@ -960,7 +960,7 @@ function viewExpForm() {
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-ew="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">المصروف بينزل منصرف في دفتر المحفظة اللي تختارها. لو اخترت الخزنة، بينزل جوّه صافي كاش اليوم ومش بيتسجل مرتين.</p></div>' +
+      '<p class="tiny">المصروف بينزل منصرف في دفتر المحفظة اللي تختارها. لو اخترت الخزينة، بينزل جوّه صافي كاش اليوم ومش بيتسجل مرتين.</p></div>' +
     '<div class="field"><label>مين دفع</label><input class="inp" id="f_by" value="' + esc(f.paidBy || '') + '" placeholder="اسم اللي دفع"></div>' +
     '<button class="primary" id="f_save">حفظ المصروف</button>' +
     '<button class="ghost" id="f_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
@@ -1015,7 +1015,7 @@ function viewAdvances() {
         '<div class="sub"><span dir="ltr">' + fmt(b.count) + '</span> سلفة</div></div>' +
         '<div class="amt red">' + money(b.total) + '</div></div>';
     }).join('') : '<div class="empty">مفيش سلف الشهر ده</div>') +
-    '<p class="tiny">سلفة الكاش جوه صافي كاش اليوم أصلاً (صافي الكاش بيتحسب بعد السلف) — مش بتتسجل مرتين في الخزنة. أي سلفة على محفظة تانية بتنزل منصرف في دفترها.</p>' +
+    '<p class="tiny">سلفة الكاش جوه صافي كاش اليوم أصلاً (صافي الكاش بيتحسب بعد السلف) — مش بتتسجل مرتين في الخزينة. أي سلفة على محفظة تانية بتنزل منصرف في دفترها.</p>' +
   '</div></div>';
 
   var wl = a.byWorker || [];
@@ -1038,7 +1038,7 @@ function viewAdvances() {
       return '<div class="row"><div><div class="nm">' + esc(x.worker) + '</div>' +
         '<div class="sub">' + esc(dateAr(x.date)) + ' · ' + esc(x.branch || '') +
         ' · <b>' + (x.src === 'acct' ? 'يدوي' : 'التشغيل') + '</b>' + (x.by ? ' · ' + esc(x.by) : '') +
-        ' · دفعها: ' + esc(x.walletLabel || 'الخزنة') + (x.inCash ? ' (جوّه صافي الكاش)' : '') +
+        ' · دفعها: ' + esc(x.walletLabel || 'الخزينة') + (x.inCash ? ' (جوّه صافي الكاش)' : '') +
         (x.locked ? ' · الشهر مقفول' : '') +
         (x.note ? ' · ' + esc(x.note) : '') +
         (x.edited ? ' · <b>معدّل مانيوال</b>' + (x.editBy ? ' · ' + esc(x.editBy) : '') +
@@ -1071,7 +1071,7 @@ function viewAdvForm() {
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-aw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">السلفة بتنزل منصرف في دفتر المحفظة اللي تختارها. لو اخترت الخزنة، بتنزل جوّه صافي كاش اليوم ومش بتتسجل مرتين.</p></div>' +
+      '<p class="tiny">السلفة بتنزل منصرف في دفتر المحفظة اللي تختارها. لو اخترت الخزينة، بتنزل جوّه صافي كاش اليوم ومش بتتسجل مرتين.</p></div>' +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="av_note" value="' + esc(f.note || '') + '" placeholder="سبب السلفة"></div>' +
     (f.err ? '<div style="color:#ff6b6b;font-size:13px;line-height:1.7;margin:6px 2px">' + f.err + '</div>' : '') +
     '<button class="primary" id="av_save">حفظ السلفة</button>' +
@@ -1264,7 +1264,7 @@ function viewTechPct() {
     return '<div class="row"><div><div class="nm">' + esc(x.tech) + ' · ' + esc(x.reason || 'نسبة') + '</div>' +
       '<div class="sub">' + esc(x.dateAr || dateAr(x.date)) + ' · ' + esc(x.branch || '') +
       ' · <b>' + (x.src === 'acct' ? 'يدوي' : 'التشغيل') + '</b>' + (x.by ? ' · ' + esc(x.by) : '') +
-      ' · دفعها: ' + esc(x.walletLabel || 'الخزنة') +
+      ' · دفعها: ' + esc(x.walletLabel || 'الخزينة') +
       (x.edited ? ' · <b>معدّل مانيوال</b>' + (x.editBy ? ' · ' + esc(x.editBy) : '') +
         (x.orig && x.orig.amount != null ? ' · الأصل ' + money(x.orig.amount) : '') : '') +
       (x.id ? ' <button class="editbtn" data-ed="exp|' + esc(x.id) + '">تعديل</button>' : '') +
@@ -1423,7 +1423,7 @@ function viewSpForm() {
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-sw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">نسبة المشرف مش جوه صافي كاش اليوم في التشغيل، فبتنزل منصرف في دفتر المحفظة اللي تختارها — الخزنة كمان.</p></div>' +
+      '<p class="tiny">نسبة المشرف مش جوه صافي كاش اليوم في التشغيل، فبتنزل منصرف في دفتر المحفظة اللي تختارها — الخزينة كمان.</p></div>' +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="s_note" value="' + esc(f.note || '') + '" placeholder="تفاصيل"></div>' +
     '<button class="primary" id="s_save">حفظ النسبة</button>' +
     '<button class="ghost" id="s_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
@@ -2281,13 +2281,13 @@ function viewCash() {
       '<button class="ghost" id="dateBtn" style="border-radius:999px;padding:9px 16px">' + esc(dateAr(S.date)) + '</button>' +
       '<button class="ghost" id="cashMonthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.date.slice(0, 7))) + '</button>' +
       '<button class="ghost" id="addCashMove" style="border-radius:999px;padding:9px 16px;border-color:#d4af37;color:#d4af37">+ حركة يدوية</button>' +
-      (S.wallet === 'cash' ? '<button class="ghost" id="closeCash" style="border-radius:999px;padding:9px 16px">إقفال الخزنة</button>' : '') +
+      (S.wallet === 'cash' ? '<button class="ghost" id="closeCash" style="border-radius:999px;padding:9px 16px">إقفال الخزينة</button>' : '') +
     '</div>' +
     '<input type="date" id="dateIn" class="inp" style="display:none" value="' + esc(S.date) + '">' +
     '<input type="month" id="cashMonthIn" class="inp" style="display:none" value="' + esc(S.date.slice(0, 7)) + '">' +
     branchChips() + walletChips();
   if (!S.cash) return shell(body + '<div class="spin"></div>');
-  if (S.cash.ok === false) return shell(body + '<div class="empty">مش قادر أجيب الخزنة<br>' + esc(S.cash.error || '') + '</div>');
+  if (S.cash.ok === false) return shell(body + '<div class="empty">مش قادر أجيب الخزينة<br>' + esc(S.cash.error || '') + '</div>');
   var c = S.cash, L = c.ledger || { rows: [], opening: 0, closing: 0, inTotal: 0, outTotal: 0, dayIn: 0, manualIn: 0, manualOut: 0 };
   var h = body +
     '<div class="hero"><div class="lbl">رصيد ' + esc(wLabel(S.wallet)) + ' · ' + esc(S.branch) + '</div>' +
@@ -2393,12 +2393,12 @@ function viewCash() {
         '<td class="cn">' + fmt(totIn) + '</td><td class="cn">' + fmt(totOut) + '</td>' +
         '<td class="cn">' + fmt(L.closing) + '</td></tr>' +
     '</tbody></table></div>' +
-    '<p class="tiny">الحركة التلقائية مربوطة باليوم — لو اليوم اتقفل تاني بتتحدّث هي نفسها، مش بيتضاف يوم تاني. الرصيد لكل فرع لوحده، وكل محفظة دفتر لوحدها — مفيش جمع بين الخزنة وفوري.</p>' +
+    '<p class="tiny">الحركة التلقائية مربوطة باليوم — لو اليوم اتقفل تاني بتتحدّث هي نفسها، مش بيتضاف يوم تاني. الرصيد لكل فرع لوحده، وكل محفظة دفتر لوحدها — مفيش جمع بين الخزينة وفوري.</p>' +
   '</div></div>';
 
   var dRows = c.rows || [];
   if (S.wallet !== 'cash') {
-    /* محفظة غير الخزنة: مطابقة رقم اليوم اللي جه من برنامج الموظفين مع حركة الدفتر */
+    /* محفظة غير الخزينة: مطابقة رقم اليوم اللي جه من برنامج الموظفين مع حركة الدفتر */
     var dayRow = null, kk;
     for (kk = 0; kk < rows.length; kk++) if (rows[kk].source === 'day' && rows[kk].ref === S.date) dayRow = rows[kk];
     var dv = c.dayWallet == null ? null : num(c.dayWallet);
@@ -2425,7 +2425,7 @@ function viewCash() {
         '<div class="sub">' + esc(x.note || '') + '</div></div>' +
         '<div class="amt ' + (isIn ? 'green' : 'red') + '">' + sgn(isIn ? x.inAmt : -x.outAmt) + '</div></div>';
     }).join('') : '<div class="empty">مفيش حركات كاش في اليوم ده في برنامج الموظفين</div>') +
-    '<p class="tiny">ده تفصيل كاش برنامج الموظفين لليوم — للفحص والمطابقة. رصيد الخزنة اللي فوق بيتحسب من حركة الخزنة نفسها.</p>' +
+    '<p class="tiny">ده تفصيل كاش برنامج الموظفين لليوم — للفحص والمطابقة. رصيد الخزينة اللي فوق بيتحسب من حركة الخزينة نفسها.</p>' +
   '</div></div>';
   }
   return shell(h);
@@ -2830,7 +2830,7 @@ function viewSettings() {
       h += '<div class="empty">مفيش أرصدة مسجلة لسه<br><span class="tiny">الرصيد الافتتاحي بيتسجل مرة واحدة قبل أول شهر رسمي.</span></div>';
     } else {
       cashRows.forEach(function (x) {
-        h += '<div class="row"><div><div class="nm">خزنة ' + esc(x.branch) + '</div><div class="sub">' + esc(dateAr(x.asOf)) + '</div></div><div class="amt gold">' + money(x.amount) + '</div></div>';
+        h += '<div class="row"><div><div class="nm">خزينة ' + esc(x.branch) + '</div><div class="sub">' + esc(dateAr(x.asOf)) + '</div></div><div class="amt gold">' + money(x.amount) + '</div></div>';
       });
       advRows.forEach(function (x) {
         h += '<div class="row"><div><div class="nm">سلفة ' + esc(x.ref) + '</div><div class="sub">' + esc(dateAr(x.asOf)) + '</div></div><div class="amt">' + money(x.amount) + '</div></div>';
@@ -2882,7 +2882,7 @@ function viewOpenForm() {
       types.map(function (t) { return '<option value="' + t[0] + '"' + (f.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') +
     '</select></div>' +
     '<div class="field"><label>الاسم (الموظف / الشريك)</label><input class="inp" id="o_ref" value="' + esc(f.ref || '') + '" placeholder="اسم"></div>' +
-    '<div class="field"><label>الفرع (للخزنة)</label><select class="inp" id="o_branch">' + brs + '</select></div>' +
+    '<div class="field"><label>الفرع (للخزينة)</label><select class="inp" id="o_branch">' + brs + '</select></div>' +
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="o_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>بتاريخ</label><input class="inp" id="o_asof" type="date" value="' + esc(f.asOf || '2026-12-31') + '"></div></div>' +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="o_note" value="' + esc(f.note || '') + '"></div>' +
@@ -4032,7 +4032,7 @@ function bind() {
       if (r && r.ok) { toast('اتقفلت ✓'); loadCash(); } else toast('مش اتحفظ');
     });
   };
-  /* خزنة: تغيير الشهر، حركة يدوية، حذف حركة يدوية */
+  /* خزينة: تغيير الشهر، حركة يدوية، حذف حركة يدوية */
   var cmb = document.getElementById('cashMonthBtn'), cmi = document.getElementById('cashMonthIn');
   if (cmb && cmi) {
     cmb.onclick = function () { cmi.style.display = 'block'; cmi.focus(); };
@@ -4800,7 +4800,7 @@ function bootTokenReady(r) {
       var b = document.querySelector('[data-ed]'); if (b) b.click();
     }, 700);
     if (/[?&]form=vr/.test(location.search)) { S.screen = 'vendors'; S.vendorRow = { date: S.date, branch: S.branch, supplier: 'Jet', item: 'فيلم حماية — رول', qty: 3, total: 6000, paid: 4000, wallet: 'cash', note: '' }; }
-    if (/[?&]form=pfr/.test(location.search)) { S.screen = 'protfilms'; S.protFilmForm = { date: S.date, branch: S.branch, jobId: 'j1', line: 0, customer: 'احمد سمير', phone: '01001234567', car: 'تويوتا كورولا', service: 'اسكرين بروتكشن', sale: 2500, method: 'cash', methodLabel: 'الخزنة', filmType: 'اسكرين بروتكشن 3M', warranty: 'سنة', filmCost: 900, filmPaid: 900, filmMethod: 'cash', labor: 300, laborPaid: 300, laborMethod: 'cash', fit: 100, fitAuto: 100, fitSrc: 'auto', fitCar: 'ط ب س ٤٢١', commission: 50, note: '', saved: true }; }
+    if (/[?&]form=pfr/.test(location.search)) { S.screen = 'protfilms'; S.protFilmForm = { date: S.date, branch: S.branch, jobId: 'j1', line: 0, customer: 'احمد سمير', phone: '01001234567', car: 'تويوتا كورولا', service: 'اسكرين بروتكشن', sale: 2500, method: 'cash', methodLabel: 'الخزينة', filmType: 'اسكرين بروتكشن 3M', warranty: 'سنة', filmCost: 900, filmPaid: 900, filmMethod: 'cash', labor: 300, laborPaid: 300, laborMethod: 'cash', fit: 100, fitAuto: 100, fitSrc: 'auto', fitCar: 'ط ب س ٤٢١', commission: 50, note: '', saved: true }; }
     if (/[?&]form=pr/.test(location.search)) { S.screen = 'profit'; S.profitForm = { item: 'توزيع أرباح — ديسمبر', date: S.date, branch: S.branch, wallet: 'cash', amount: '12000' }; }
     if (/[?&]form=tp/.test(location.search)) { S.screen = 'techpct'; S.tpForm = { tech: 'محمد رجب', cat: 'pct_polish', date: S.date, wallet: 'cash', amount: '500' }; }
     if (/[?&]form=sp/.test(location.search)) { S.screen = 'suppct'; S.spForm = { sup: 'مصطفى مجدى', date: S.date, wallet: 'cash', amount: '1540', reason: 'نسبة مشرفين' }; }
