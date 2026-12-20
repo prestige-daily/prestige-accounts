@@ -298,6 +298,7 @@ var TABS = [
   { k: 'accounts', t: 'الحسابات' },
   { k: 'partners', t: 'الشركاء' },
   { k: 'report', t: 'تقرير الشهر' },
+  { k: 'setup', t: 'الأساسيات' },
   { k: 'log', t: 'السجل' },
   { k: 'settings', t: 'الإعدادات' }
 ];
@@ -658,6 +659,16 @@ function manualDayCard(dr) {
     '</div>' +
     '<div class="row" style="background:#141414;margin-top:12px"><div class="nm">إجمالي إيراد اليوم</div>' +
       '<div class="val" id="md_total">' + money(total) + '</div></div>' +
+    (function () {
+      var sv = masList('svc').filter(function (x) { return x.active; });
+      if (!sv.length) return '';
+      return '<div class="field"><label class="lb">خدمة بسعرها — ضغطة تزوّد على بندها</label><div class="chips wrap">' +
+        sv.map(function (x) {
+          var bk = x.f[0] === 'acc' ? 'acc' : (x.f[0] === 'other' ? 'other' : 'ops');
+          return '<button type="button" data-svc="' + esc(bk) + '" data-price="' + esc(x.f[1] || 0) + '">' +
+            esc(x.name) + ' · ' + fmt(num(x.f[1])) + '</button>';
+        }).join('') + '</div></div>';
+    })() +
     '<button class="ghost" onclick="mdSplitToggle()" style="width:100%;margin-top:10px">' +
       (f.split ? '− توزيع على المحافظ' : '+ توزيع على المحافظ (اختياري)') + '</button>' +
     (f.split ? splitBox : '<p class="tiny">من غير توزيع: الإجمالي كله بينزل الخزنة (كاش).</p>') +
@@ -1577,6 +1588,14 @@ function viewProtFilmForm() {
       (f.phone ? ' · ' + esc(f.phone) : '') + ' · ' + esc(f.service) + ' · سعر البيع <b>' + money(f.sale) + '</b> · ' + esc(f.methodLabel) + '</p>' +
     '<div class="two"><div class="field"><label>نوع فيلم الحماية</label><input class="inp" id="pfx_type" value="' + esc(f.filmType || '') + '" placeholder="اسكرين بروتكشن"></div>' +
     '<div class="field"><label>الضمان</label><input class="inp" id="pfx_war" value="' + esc(f.warranty || '') + '" placeholder="سنة / ٦ شهور"></div></div>' +
+    (function () {
+      var ft = (S.protFilms && S.protFilms.filmTypes) || [];
+      if (!ft.length) return '';
+      return '<div class="field"><label class="lb">من أنواع الأفلام المسجلة</label><div class="chips wrap">' +
+        ft.map(function (x) {
+          return '<button type="button" data-ft="' + esc(x.name) + '" data-war="' + esc(x.warranty || '') + '" data-cost="' + esc(x.cost || 0) + '">' + esc(x.name) + '</button>';
+        }).join('') + '</div></div>';
+    })() +
     '<div class="field"><label>المورد</label><input class="inp" id="pfx_sup" value="' + esc(f.supplier || '') + '" placeholder="اسم مورد فيلم الحماية"></div>' +
     '<div class="two"><div class="field"><label>سعر فيلم الحماية</label><input class="inp" id="pfx_fcost" inputmode="decimal" value="' + esc(f.filmCost || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>المدفوع منه</label><input class="inp" id="pfx_fpaid" inputmode="decimal" value="' + esc(f.filmPaid || '') + '" placeholder="0"></div></div>' +
@@ -2047,6 +2066,13 @@ function viewMatForm() {
   }).join('');
   return '<div class="sec"><h2>' + (editing ? 'تعديل خامة' : 'خامة تشغيل جديدة') + '</h2><div class="card">' +
     '<div class="field"><label>البيان</label><input class="inp" id="m_item" value="' + esc(f.item || '') + '" placeholder="شامبو، واكس، إسفنج..."></div>' +
+    (function () {
+      var mm = (S.mats && S.mats.mats) || [];
+      if (!mm.length) return '';
+      return '<div class="chips wrap" style="margin:-4px 0 10px">' + mm.map(function (x) {
+        return '<button type="button" data-mitem="' + esc(x.name) + '">' + esc(x.name) + '</button>';
+      }).join('') + '</div>';
+    })() +
     '<div class="two"><div class="field"><label>العدد</label><input class="inp" id="m_qty" inputmode="decimal" value="' + esc(f.qty || '') + '" placeholder="1"></div>' +
     '<div class="field"><label>السعر</label><input class="inp" id="m_price" inputmode="decimal" value="' + esc(f.price || '') + '" placeholder="0"></div></div>' +
     '<div class="two"><div class="field"><label>الإجمالي</label><input class="inp" id="m_total" inputmode="decimal" value="' + esc(f.total || '') + '" placeholder="العدد × السعر"></div>' +
@@ -3291,6 +3317,122 @@ function loadForScreen() {
   else if (k === 'report') { loadReport(); }
   else if (k === 'log') loadLog();
   else if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); loadSettings(); acctOpenState(); }
+  else if (k === 'setup') loadBasics();
+}
+
+/* ================= الأساسيات (بيانات بتتكتب هنا، مش في برنامج التشغيل) ================= */
+var MAS_SEC = [
+  { k: 'svc',  t: 'الخدمات وأسعارها',   f: ['النوع', 'السعر', 'ملاحظة'], hint: 'النوع: ops = عمليات · acc = اكسسوارات · other = إيرادات أخرى' },
+  { k: 'ppl',  t: 'الفنيين والمشرفين',  f: ['الدور', 'النسبة %', 'الفرع'], hint: 'الدور: tech = فني · sup = مشرف' },
+  { k: 'cat',  t: 'أنواع المصروفات',    f: ['يحتاج'], hint: 'يحتاج: سيبها فاضية · tech = فني · car = عربية' },
+  { k: 'film', t: 'أفلام الحماية',      f: ['الضمان', 'التكلفة'], hint: 'الضمان زي: 10 سنين · سنة · 6 شهور' },
+  { k: 'sup',  t: 'الموردين',           f: ['التليفون'], hint: '' },
+  { k: 'chn',  t: 'قنوات البيع',        f: ['النسبة %'], hint: '' },
+  { k: 'mat',  t: 'خامات التشغيل',      f: ['الوحدة'], hint: '' }
+];
+function masSec(kind) {
+  for (var i = 0; i < MAS_SEC.length; i++) if (MAS_SEC[i].k === kind) return MAS_SEC[i];
+  return MAS_SEC[0];
+}
+function masList(kind) {
+  var m = (S.basics && S.basics.ok && S.basics.masters) ? S.basics.masters : {};
+  return m[kind] || [];
+}
+function loadBasics() {
+  call('acctBasics', {}, function (r) {
+    S.basics = (r && r.ok) ? r : { ok: false, error: (r && r.error) || 'net' };
+    if (S.screen === 'setup') render();
+    else if (S.screen === 'today' || S.screen === 'rev') render();
+  });
+}
+function viewSetup() {
+  var cur = S.masKind || 'svc';
+  var sec = masSec(cur);
+  var chips = MAS_SEC.map(function (x) {
+    return '<button class="' + (cur === x.k ? 'on' : '') + '" data-mk="' + esc(x.k) + '">' + esc(x.t) + '</button>';
+  }).join('');
+  var h = '<div class="chips wrap" style="margin-bottom:10px">' + chips + '</div>';
+  var b = S.basics;
+  if (!b) return shell(h + '<div class="spin"></div>');
+  if (b.ok === false) return shell(h + '<div class="empty">مش قادر أجيب الأساسيات<br>' + esc(b.error || '') + '</div>');
+  var rows = masList(cur);
+  var live = rows.filter(function (r) { return r.active; }).length;
+  h += '<div class="sec"><h2>' + esc(sec.t) + '</h2><div class="card">' +
+    '<div class="sub" style="margin-bottom:8px">' + fmt(live) + ' شغال من ' + fmt(rows.length) + '</div>' +
+    (rows.length ? rows.map(function (r) {
+      var det = (r.f || []).filter(function (x) { return String(x || '') !== ''; }).join(' · ');
+      return '<div class="row"><div><div class="nm">' + esc(r.name) + (r.active ? '' : ' <span class="pill gray">موقوف</span>') + '</div>' +
+        (det ? '<div class="sub">' + esc(det) + '</div>' : '') + '</div>' +
+        '<div class="chips"><button class="ghost" data-medit="' + esc(r.id) + '" style="border-radius:999px;padding:6px 10px">تعديل</button>' +
+        (r.active ? '<button class="ghost" data-mstop="' + esc(r.id) + '" style="border-radius:999px;padding:6px 10px;border-color:#b4552d;color:#e08a5f">إيقاف</button>' : '') +
+        '</div></div>';
+    }).join('') : '<div class="empty">مفيش حاجة مضافة لسه</div>') +
+    '<button class="primary" onclick="masNew()" style="margin-top:10px">+ إضافة</button>' +
+    (sec.hint ? '<p class="tiny">' + esc(sec.hint) + '</p>' : '') +
+    '<p class="tiny">التاب: ' + esc('أساسيات - ' + sec.t) + ' — كل حاجة هنا بتتكتب في شيت الحسابات بس، وبرنامج التشغيل ما بيتلمسش.</p>' +
+  '</div></div>';
+  if (S.masForm) h += viewMasForm();
+  return shell(h);
+}
+function viewMasForm() {
+  var f = S.masForm, sec = masSec(f.kind);
+  var inputs = (sec.f || []).map(function (lab, i) {
+    return '<div class="field"><label>' + esc(lab) + '</label><input class="inp" id="ms_f' + i + '" value="' + esc((f.f && f.f[i]) || '') + '"></div>';
+  }).join('');
+  return '<div class="sec"><h2>' + (f.id ? 'تعديل: ' + esc(f.name) : 'إضافة — ' + esc(sec.t)) + '</h2><div class="card">' +
+    '<div class="field"><label>الاسم</label><input class="inp" id="ms_name" value="' + esc(f.name || '') + '" placeholder="الاسم"></div>' +
+    inputs +
+    '<button class="primary" onclick="masSave()">حفظ</button>' +
+    '<button class="ghost" onclick="S.masForm=null;render()" style="width:100%;margin-top:8px">إلغاء</button>' +
+  '</div></div>';
+}
+function masNew() {
+  var k = S.masKind || 'svc';
+  S.masForm = { kind: k, id: '', name: '', f: [] };
+  render();
+}
+function masEdit(id) {
+  var k = S.masKind || 'svc', rows = masList(k);
+  for (var i = 0; i < rows.length; i++) if (rows[i].id === id) {
+    S.masForm = { kind: k, id: id, name: rows[i].name, f: (rows[i].f || []).slice() };
+    render(); return;
+  }
+}
+function masSave() {
+  var f = S.masForm;
+  if (!f) return;
+  var name = (document.getElementById('ms_name') || {}).value || '';
+  name = String(name).trim();
+  if (!name) { toast('اكتب الاسم'); return; }
+  var arr = [];
+  (masSec(f.kind).f || []).forEach(function (lab, i) {
+    var el = document.getElementById('ms_f' + i);
+    arr.push(el ? String(el.value || '').trim() : '');
+  });
+  var payload = { kind: f.kind, id: f.id || '', name: name, f: arr };
+  if (f.kind === 'sup') payload = { kind: 'sup', id: f.id || '', name: name, phone: arr[0] || '' };
+  call('acctMasterSave', payload, function (r) {
+    if (r && r.ok) { S.masForm = null; toast('اتحفظ ✓'); loadBasics(); return; }
+    var e = (r && r.error) || '';
+    toast(e === 'name' ? 'اكتب الاسم' : 'مش اتحفظ. جرب تاني');
+  });
+}
+function masStop(id) {
+  call('acctMasterDel', { kind: S.masKind || 'svc', id: id }, function (r) {
+    if (r && r.ok) { toast('اتوقف ✓'); loadBasics(); return; }
+    toast('مش اتعمل. جرب تاني');
+  });
+}
+function masPick(kind, attr, cb) {
+  document.querySelectorAll('[' + attr + ']').forEach(function (b) {
+    b.onclick = function () { cb(this.getAttribute(attr)); };
+  });
+}
+/* الخدمات: ضغطة واحدة بتزود سعر الخدمة على بندها في إدخال أرقام اليوم */
+function mdAddSvc(kind, bucket, price) {
+  if (!S.mdForm) return;
+  S.mdForm[bucket] = String(Math.round((mdNum(S.mdForm[bucket]) + num(price)) * 100) / 100);
+  render();
 }
 
 /* ---------- router ---------- */
@@ -3324,6 +3466,7 @@ function render() {
     : S.screen === 'profit' ? viewProfit()
     : S.screen === 'report' ? viewReport()
     : S.screen === 'log' ? viewLog()
+    : S.screen === 'setup' ? viewSetup()
     : viewSettings();
   el.innerHTML = v;
   bind();
@@ -3364,6 +3507,8 @@ function bind() {
       if (k === 'report') { if (!S.monthData) loadReport(); }
       if (k === 'log' && !S.log) loadLog();
       if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); loadSettings(); }
+      if (k === 'setup') loadBasics();
+      if (k === 'today' && !S.basics) loadBasics();
     };
   });
   var onTab = document.querySelector('.nav button.on');
@@ -3910,6 +4055,29 @@ function bind() {
 
 /* ---------- purchases + month lock + opening (bind) ---------- */
 function bindExtra() {
+  document.querySelectorAll('[data-mk]').forEach(function (b) {
+    b.onclick = function () { S.masKind = this.getAttribute('data-mk'); S.masForm = null; render(); };
+  });
+  document.querySelectorAll('[data-medit]').forEach(function (b) {
+    b.onclick = function () { masEdit(this.getAttribute('data-medit')); };
+  });
+  document.querySelectorAll('[data-mstop]').forEach(function (b) {
+    b.onclick = function () { masStop(this.getAttribute('data-mstop')); };
+  });
+  document.querySelectorAll('[data-svc]').forEach(function (b) {
+    b.onclick = function () { mdAddSvc('', this.getAttribute('data-svc'), this.getAttribute('data-price')); };
+  });
+  document.querySelectorAll('[data-ft]').forEach(function (b) {
+    b.onclick = function () {
+      var t = document.getElementById('pfx_type'), w = document.getElementById('pfx_war'), c = document.getElementById('pfx_fcost');
+      if (t) t.value = this.getAttribute('data-ft');
+      if (w) w.value = this.getAttribute('data-war') || '';
+      if (c) c.value = this.getAttribute('data-cost') || '';
+    };
+  });
+  document.querySelectorAll('[data-mitem]').forEach(function (b) {
+    b.onclick = function () { var i = document.getElementById('m_item'); if (i) i.value = this.getAttribute('data-mitem'); };
+  });
   document.querySelectorAll('[data-logsrc]').forEach(function (b) {
     b.onclick = function () {
       S.logSrc = this.getAttribute('data-logsrc') || '';
@@ -4544,6 +4712,20 @@ function acctDevActivate(useCode) {
   });
 }
 
+/* التوكن وصل متأخر بعد ما الصفحة فتحت: ما نلمسش الفرع ولا الشاشة اللي هو واقف عليها،
+   وإلا أول اختيار لفرع كان بيرجع لوحده للاختيار (الرد بيوصل بعد ما هو دخل). */
+function bootTokenReady(r) {
+  if (!(r && r.ok && r.adm)) return false;
+  S.adm = r.adm;
+  try { localStorage.setItem(KEY, r.adm); } catch (e2) {}
+  S.loginStep = 0;
+  S.bal = undefined;
+  if (S.screen === 'login') S.screen = 'today';
+  render();
+  if (S.branch) loadForScreen();
+  return true;
+}
+
 /* ---------- boot ---------- */
 (function boot() {
   try { S.adm = localStorage.getItem(KEY) || ''; } catch (e) {}
@@ -4551,12 +4733,8 @@ function acctDevActivate(useCode) {
     S.screen = 'today'; S.branch = '';
     try { render(); } catch (e0) {}
     call('acctOpen', { dev: acctDev(), adm: S.adm }, function (r) {
-      if (r && r.ok && r.adm) {
-        S.adm = r.adm;
-        try { localStorage.setItem(KEY, r.adm); } catch (e2) {}
-        S.screen = 'today'; S.branch = ''; S.loginStep = 0;
-        S.bal = undefined;
-      } else if (r && r.error === 'device') {
+      if (bootTokenReady(r)) return;
+      if (r && r.error === 'device') {
         /* جهاز مش متسجل: اللينك لوحده مش كفاية */
         S.screen = 'login'; S.loginStep = 2; S.devErr = '';
       } else { S.screen = 'login'; S.loginStep = 1; }
