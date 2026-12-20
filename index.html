@@ -252,9 +252,22 @@ function toast(m) {
 }
 
 /* ---------- transport ---------- */
+var BAL_WRITE = /(Save|Del|Cancel|Set|Clear|Add|Edit|Update|Pay|Move|Pull|Close|Open|Seed|Restore|Undo|Toggle)/;
+var BAL_T = null;
+/* أي كتابة ناجحة = الميزان بقى قديم: نعيد حسابه فورًا عشان الشريط يتحدّث
+   من غير ما الصفحة تتعمل من الأول. */
+function balAfter(m, r) {
+  if (!r || r.ok === false || !S.adm) return;
+  if (!BAL_WRITE.test(String(m || ''))) return;
+  S.bal = undefined;
+  clearTimeout(BAL_T);
+  BAL_T = setTimeout(function () { if (S.adm && S.branch) loadBal(S.branch); }, 120);
+}
 function call(m, p, cb) {
   p = p || {};
   if (S.adm && !p.adm) p.adm = S.adm;
+  var _cb = cb;
+  cb = function (r) { _cb(r); balAfter(m, r); };
   if (MOCK) { setTimeout(function () { var r; try { r = mockCall(m, p); } catch (e) { r = { ok: false, error: 'mock_error' }; } cb(r); }, 90); return; }
   var url = API + '?api=1&m=' + encodeURIComponent(m) + '&p=' + encodeURIComponent(JSON.stringify(p)) + '&_=' + Date.now();
   var done = false;
@@ -598,22 +611,13 @@ function mdCalc() {
     var diff = Math.round((t - sum) * 100) / 100;
     d.innerHTML = diff === 0
       ? 'التوزيع مساوي للإجمالي ✓'
-      : ('ناقص في التوزيع: <b dir="ltr">' + fmt(diff) + '</b> — لازم يساوي صفر عشان ينحفظ');
+      : ('الفرق بين الإجمالي والمحافظ: <b dir="ltr">' + fmt(diff) + '</b> — بينحفظ زي ما هو، وميزان الفرع هيوريك نفس الفرق');
     d.className = 'tiny' + (diff === 0 ? '' : ' red');
   }
 }
 function mdSplitToggle() {
   if (!S.mdForm) return;
   S.mdForm.split = !S.mdForm.split;
-  if (S.mdForm.split) {
-    /* أول مرة يفتح التوزيع: الإجمالي كله على الخزنة لحد ما يوزّعه */
-    var has = false;
-    WALLETS.forEach(function (w) {
-      var v = S.mdForm[wFieldOf(w.k)];
-      if (v !== undefined && v !== null && String(v) !== '' && mdNum(v) > 0) has = true;
-    });
-    if (!has) S.mdForm.netCash = mdTotalNow();
-  }
   render();
 }
 function manualDayCard(dr) {
@@ -692,7 +696,7 @@ function manualDayCard(dr) {
     })() +
     '<button class="ghost" onclick="mdSplitToggle()" style="width:100%;margin-top:10px">' +
       (f.split ? '− توزيع على المحافظ' : '+ توزيع على المحافظ (اختياري)') + '</button>' +
-    (f.split ? splitBox : '<p class="tiny">من غير توزيع: الإجمالي كله بينزل الخزنة (كاش).</p>') +
+    (f.split ? splitBox : '<p class="tiny">من غير توزيع: مفيش مبلغ بينزل محفظة — ميزان الفرع هيوريك فرق قد الإيراد لحد ما تنزّل أرقام المحافظ.</p>') +
     '<button class="primary" onclick="mdSave()" style="margin-top:10px">حفظ أرقام اليوم</button>' +
     '<button class="ghost" onclick="S.mdForm=null;render()" style="width:100%;margin-top:8px">إلغاء</button>' +
     '<p class="tiny">عدد السيارات استرشادي — مش بيدخل في أي مبلغ. الفلوس = عمليات + اكسسوارات + إيرادات أخرى، ' +
@@ -706,16 +710,12 @@ function mdSave() {
                   red: mdVal('md_red'), pdroid: mdVal('md_pd'), xy: mdVal('md_xy'), mfilms: mdVal('md_films') };
   var t = mdTotalNow();
   if (!(t > 0)) { toast('اكتب مبالغ اليوم الأول'); return; }
-  if (f.split) {
-    var sum = 0;
-    WALLETS.forEach(function (w) { payload[wFieldOf(w.k)] = mdVal('md_w_' + wFieldOf(w.k)); sum += mdNum(payload[wFieldOf(w.k)]); });
-    if (Math.abs(Math.round((t - sum) * 100) / 100) > 0.009) {
-      toast('توزيع المحافظ مش مساوي الإجمالي — الفرق ' + fmt(Math.round((t - sum) * 100) / 100));
-      return;
-    }
-  } else {
-    payload.netCash = t;   /* من غير توزيع: الإجمالي كله كاش في الخزنة */
-  }
+  /* توزيع المحافظ اختياري وبالإيد: اللي مش مكتوب بيفضل فاضي — مفيش كاش
+     بيتحط بالنيابة. ميزان الفرع هو اللي بيوريك الفرق لحد ما تنزّل الأرقام. */
+  WALLETS.forEach(function (w) {
+    var fid = wFieldOf(w.k);
+    if (document.getElementById('md_w_' + fid)) payload[fid] = mdVal('md_w_' + fid);
+  });
   call('acctMDaySave', payload, function (r) {
     if (r && r.ok) {
       S.mdForm = null; toast('اتحفظ ✓');
@@ -867,6 +867,7 @@ function mdEdit(date) {
   if (!one) return;
   var f = { date: one.date, cars: one.cars, ops: one.ops, acc: one.acc, other: one.other, split: false };
   WALLETS.forEach(function (w) { f[wFieldOf(w.k)] = (one[wFieldOf(w.k)] == null ? '' : one[wFieldOf(w.k)]); });
+  f.split = WALLETS.some(function (w) { var v = one[wFieldOf(w.k)]; return v != null && v !== ''; });
   S.mdForm = f; render();
 }
 function revCancelAsk(date) {
@@ -3196,7 +3197,7 @@ function balanceBox() {
         '<div class="val" style="' + (bal ? 'color:#7ddc8f' : 'color:#e08a5f') + '">' +
           (bal ? 'الفرق صفر' : money(diff)) + '</div></div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
-        (bal ? '' : '<button class="ghost" onclick="balSeedSet()" style="flex:1;border-color:#d4af37;color:#d4af37">سوّي الفرق افتراضيًا</button>') +
+        '' +
         (num(d.seed) ? '<button class="ghost" onclick="balSeedClear()" style="flex:1;border-color:#b4552d;color:#e08a5f">شيل التسوية الافتراضية</button>' : '') +
       '</div>' +
       (bal ? '' : '<p class="tiny">الفرق = إجمالي الإيراد − (أرصدة المحافظ + كل المصروفات + العمولات). ' +
@@ -3267,7 +3268,7 @@ function balStrip() {
       '<div class="bsr"><span>' + (bal ? 'متوازن ✓' : 'الفرق') + '</span><b style="color:' + color + '">' + (bal ? 'صفر' : money(diff)) + '</b></div>' +
       (S.balMsg ? ('<p class="tiny" style="color:' + (S.balMsgBad ? '#e08a5f' : '#7ddc8f') + ';margin:6px 0 0">' + esc(S.balMsg) + '</p>') : '') +
       '<div style="display:flex;gap:8px;margin-top:8px" onclick="event.stopPropagation()">' +
-        (bal ? '' : '<button class="ghost" onclick="balSeedSet()" style="flex:1;border-color:#d4af37;color:#d4af37">سوّي الفرق افتراضيًا</button>') +
+        '' +
         (num(d.seed) ? '<button class="ghost" onclick="balSeedClear()" style="flex:1;border-color:#b4552d;color:#e08a5f">شيل التسوية</button>' : '') +
       '</div>' +
     '</div>';
